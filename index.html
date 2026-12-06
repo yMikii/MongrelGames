@@ -136,6 +136,8 @@ main{padding-bottom:90px}
 .bhb{display:none;position:fixed;z-index:26;width:74px;height:74px;border-radius:50%;font-size:30px;padding:0;background:rgba(255,255,255,.25);color:#fff;border:3px solid #fff6;box-shadow:none}
 @media (pointer:coarse){.bhb{display:block}#bh-fire{right:168px;bottom:calc(env(safe-area-inset-bottom,0px) + 100px)}#bh-jump{right:176px;bottom:calc(env(safe-area-inset-bottom,0px) + 190px)}#bh-props{bottom:calc(env(safe-area-inset-bottom,0px) + 252px)}.bhp{width:54px}}
 </style>
+<style>#bh-cv{image-rendering:crisp-edges;image-rendering:pixelated}</style>
+<style>#bh-props{flex-wrap:wrap;gap:6px;padding:0 6px}.bhp{width:52px}@media (pointer:coarse){.bhp{width:42px;font-size:20px}.bhp small{font-size:10px}}</style>
 </head>
 <body><button id="mute" onclick="toggleMute()" aria-label="Toggle sound">🔊</button><div id="eggR" onclick="eggStart()"></div><div id="rx"></div><div id="rwrap"><button class="ghost" onclick="sendReact('😂')" aria-label="Laugh">😂</button><button class="ghost" onclick="sendReact('🇹🇼')" aria-label="Taiwan flag">🇹🇼</button><button class="ghost" onclick="sendReact('🫃')" aria-label="Pregnant man">🫃</button><button class="ghost" onclick="sendReact('🇮🇱')" aria-label="Israel flag">🇮🇱</button><button class="ghost" onclick="sendReact('🪬')" aria-label="Hamsa">🪬</button></div><main id="app"><p class="sub">Loading…</p></main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -513,7 +515,7 @@ function eggSay(t){const el=$("#eg-t");EGG.full=t;EGG.i=0;EGG.typing=true;el.tex
 function eggDone(){EGG.typing=false;if(EGG.step===1&&!EGG.to)EGG.to=setTimeout(eggBattle,2500)}
 function eggNext(){if(!EGG||!EGG.full)return;if(EGG.typing){clearInterval(EGG.iv);$("#eg-t").textContent=EGG.full;eggDone();return}if(EGG.step===0){EGG.step=1;eggSay("* And I have never known defeat.")}else eggBattle()}
 function eggEnd(){if(!EGG)return;utStop();const o=EGG.o;clearInterval(EGG.iv);clearTimeout(EGG.to);clearTimeout(EGG.t1);clearTimeout(EGG.t2);o.classList.remove("on");setTimeout(()=>o.remove(),700);EGG=null}
-const BUILD="bh-r2-2026-11-24";
+const BUILD="bh-r4-2026-12-07";
 function interp(p,t){const bf=p.buf,n=bf.length,rt=t-90;if(n===1||rt<=bf[0].t){p.x=bf[0].x;p.y=bf[0].y;return}
  let i=n-1;while(i>1&&bf[i-1].t>rt)i--;const a=bf[i-1],b=bf[i],span=b.t-a.t||1;
  if(rt>b.t){const e=Math.min(rt-b.t,150);p.x=b.x+(b.x-a.x)/span*e;p.y=b.y+(b.y-a.y)/span*e}else{const f=Math.max(0,Math.min(1,(rt-a.t)/span));p.x=a.x+(b.x-a.x)*f;p.y=a.y+(b.y-a.y)*f}}
@@ -620,72 +622,150 @@ function utDraw(){const u=UT,x=u.x;x.setTransform(1,0,0,1,0,0);x.fillStyle="#000
  ["FIGHT","ACT","ITEM","MERCY"].forEach((n,i)=>{const bxp=[32,185,345,500][i],sel=u.sel===i&&(u.st==="menu"||u.st==="sub"||u.st==="fight");x.strokeStyle=sel?"#ff0":"#ff8a00";x.lineWidth=3;x.strokeRect(bxp,432,110,38);x.fillStyle=i===3&&u.comp>=4?"#ff0":sel?"#ff0":"#ff8a00";x.font=FONT(22);x.textAlign="center";x.fillText(n,bxp+60,440);x.textAlign="left";if(sel)utBurger(x,bxp+14,451,.8,1)})}
 /* ===== Burger Hunt: lightweight 3D prop hunt (Three.js loaded on demand) ===== */
 let BH=null;const HIDE=25,SEEK=150;
-const BHP=[{n:"Burger",i:"🍔"},{n:"Plant",i:"🪴"},{n:"Wine",i:"🍷"},{n:"Lamp",i:"💡"},{n:"Suitcase",i:"🧳"},{n:"Coffee",i:"☕"}];
-/* prop parts: [shape, colour, x, y, z, sx, sy, sz]  (B box, C cylinder, S sphere, K cup) */
-const BHPARTS=[
- [["C","#e8a33d",0,.12,0,.55,.24,.55],["C","#6f3b1e",0,.36,0,.58,.22,.58],["B","#fcc419",0,.5,0,1.05,.05,1.05],["C","#51cf66",0,.57,0,.62,.08,.62],["C","#e03131",0,.65,0,.52,.08,.52],["S","#e8a33d",0,.78,0,.58,.42,.58]],
- [["C","#b5651d",0,.25,0,.38,.5,.38],["C","#5d4037",0,.52,0,.34,.04,.34],["S","#2f9e44",0,.9,0,.46,.42,.46],["S","#51cf66",.26,.72,.1,.3,.28,.3],["S","#40c057",-.24,1.0,-.08,.3,.3,.3]],
- [["C","#1b4332",0,.4,0,.22,.8,.22],["C","#1b4332",0,.95,0,.09,.3,.09],["C","#c92a2a",0,1.12,0,.1,.06,.1],["B","#fff3bf",0,.42,.22,.22,.3,.01]],
- [["C","#8d6e63",0,.06,0,.24,.12,.24],["C","#5d4037",0,.4,0,.05,.6,.05],["C","#ffe8a3",0,.8,0,.34,.34,.34]],
- [["B","#1c7ed6",0,.35,0,.9,.7,.4],["B","#ffd43b",0,.35,0,.93,.08,.43],["B","#343a40",0,.78,0,.35,.1,.06]],
- [["C","#ffffff",0,.28,0,.38,.5,.38],["C","#ffffff",0,.03,0,.6,.06,.6],["C","#5d4037",0,.52,0,.34,.02,.34],["B","#ffffff",.42,.3,0,.14,.18,.06]]];
-/* the Grand Hotel & Grill (60 x 60): guest rooms (west), lobby (middle), restaurant + bar (south-east), kitchen (north-east) */
+const BHP=[{n:"Crafting Table",i:"🛠️"},{n:"Chest",i:"📦"},{n:"TNT",i:"🧨"},{n:"Bookshelf",i:"📚"},{n:"Cake",i:"🎂"},{n:"Burger",i:"🍔"},{n:"Furnace",i:"🔥"},{n:"Pumpkin",i:"🎃"},{n:"Barrel",i:"🛢️"},{n:"Hay Bale",i:"🌾"}];
 const BHSPAWN=[[-6,2],[-3,2],[0,2],[3,2],[-6,5],[-3,5],[0,5],[3,5]];
-/* solid blocks: [x, z, width, depth, height, colour] */
+/* The Grand Hotel & Grill — ground floor, second floor and a walkable rooftop (stairs at x=-8 lead up), 60 x 60 each, plus a penthouse on the roof.  y levels: ground 0 | slab 3.6–4.0 (2nd floor surface 4.0) | roof 7.6–8.0 (roof surface 8.0) | penthouse roof 12.0
+   box: [x, z, width, depth, top, texture or [top, sides], bottom (default 0), prop-surface?] */
+const FL=4,CE=3.6,RF=7.6,RT=FL*2;
+const bhSlab=(x0,x1,z0,z1)=>[(x0+x1)/2,(z0+z1)/2,x1-x0,z1-z0,FL,["carpet","plaster"],CE];
+const BHW=[[-12,-25.5,1,9],[-12,-9,1,16],[-12,10,1,14],[-12,25.5,1,9],[-21,-10,18,1],[-21,10,18,1],[6,-25,1,10],[6,-4,1,24],[6,23,1,14],[10,-2,8,1],[24,-2,12,1]];
+const BHF=[
+ [-3,-24,8,1.6,1.1,"planks",0,1],[-3,-28.8,8,1.2,2.4,["planks","shelf"],0,1],
+ ...[[-8,-10],[2,-10],[-8,20],[2,20]].flatMap(([x,z])=>[[x,z-2.2,3,1.1,.7,"wool",0,1],[x,z+2.2,3,1.1,.7,"wool",0,1],[x,z,1.6,1.6,.5,"planks",0,1]]),
+ ...[-20,0,20].flatMap(z=>[[-26,z-4,4,3,.7,["bed","planks"],0,1],[-26,z-1.2,1,1,.6,"planks",0,1],[-18,z-8.5,4,1.4,.8,"planks",0,1],[-28.5,z+8.7,2.4,1.2,2.4,["planks","shelf"],0]]),
+ ...[12,19,26].flatMap(x=>[3,10,17].map(z=>[x,z,2.4,2.4,.9,"planks",0,1])),
+ [18,26,14,1.6,1.1,"darkwood",0,1],[18,29.2,14,1.2,1.9,["planks","shelf"],0,1],
+ [18,-8,14,1.5,1,"steel",0,1],[18,-14,14,1.5,1,"steel",0,1],[18,-28.5,16,1.8,1,"stone",0,1],[28.5,-20,2,2.5,2.4,"steel",0],[29,-8,1.5,8,1.6,["planks","shelf"],0,1]];
+
+/* Roof slab is split around the stairwell hole (x -9.7..-6.3, z -27.2..-16.8) */
+const BHRS=[[-20.35,0,21.3,62],[12.35,0,37.3,62],[-8,-29.1,3.4,3.8],[-8,7.1,3.4,47.8]];
+const BHROOF=[
+ ...Array.from({length:10},(_,i)=>[-8,-17.5-i,3,1,FL+.4*(i+1),"planks",FL]),
+ [-9.8,-22,.3,10.4,RT+1.1,"planks",RT],[-6.2,-22,.3,10.4,RT+1.1,"planks",RT],[-8,-16.7,3.6,.3,RT+1.1,"planks",RT],
+ [0,-30.5,62,1,RT+1.7,"brick",RT],[0,30.5,62,1,RT+1.7,"brick",RT],[-30.5,0,1,62,RT+1.7,"brick",RT],[30.5,0,1,62,RT+1.7,"brick",RT],
+ [-25,-23,3.2,2,RT+1.3,"steel",RT,1],[-25,-19.5,3.2,2,RT+1.3,"steel",RT,1],[21,26,3.2,2,RT+1.3,"steel",RT,1],[16,26,3.2,2,RT+1.3,"steel",RT,1],
+ [-27,-6,1.6,1.6,RT+1.8,"brick",RT,1],[-14,-27,1.6,1.6,RT+1.8,"brick",RT,1],[12,-27,1.6,1.6,RT+1.8,"brick",RT,1],
+ ...[5,9,13].map(z=>[-20,z,14,2,RT+.9,["solar","steel"],RT,1]),
+ [-12,25,8,1.6,RT+.9,["grass_top","dirt_side"],RT,1],[-22,25,8,1.6,RT+.9,["grass_top","dirt_side"],RT,1],[3,26,6,1.6,RT+.9,["grass_top","dirt_side"],RT,1],
+ [10,-18,8,.8,RT+1.3,"brick",RT,1],[24,-13,.8,8,RT+1.3,"brick",RT,1],[-2,18,6,.8,RT+1.3,"brick",RT,1],
+ [4,-6,10,1.4,RT+1.1,"darkwood",RT,1],[0,2,2.4,2.4,RT+.9,"planks",RT,1],[5,2,2.4,2.4,RT+.9,"planks",RT,1],[2.5,4.8,6,1,RT+.5,"wool",RT,1],
+ [12.5,5,2,2,RT+1.2,"crate",RT,1],[15,5,2,2,RT+2.3,"crate",RT,1],[19.2,5,4.4,4.4,RT+3.2,"steel",RT,1],
+ [25.75,3.5,7.5,1,RT+3.6,"brick",RT],[25.75,16.5,7.5,1,RT+3.6,"brick",RT],[29,10,1,14,RT+3.6,"brick",RT],[22.5,6,1,4,RT+3.6,"brick",RT],[22.5,13.5,1,5,RT+3.6,"brick",RT],
+ [25.75,10,7.5,14,RT+4,["roof","plaster"],RT+3.6],
+ [26.9,6,3,1.6,RT+.7,["bed","planks"],RT,1],[26.9,13.5,3,1.6,RT+.7,["bed","planks"],RT,1],[27.9,10,1.2,3,RT+2.4,["planks","shelf"],RT,1],[25,10,2,2,RT+.9,"planks",RT,1],
+ [24.5,6,2,2,RT+5,"crate",RT+4,1],[27.5,14,1.8,1.8,RT+5.8,"brick",RT+4,1]];
 const BHBOX=[
- [0,-30.5,62,1,4.5,"#bcaaa4"],[0,30.5,62,1,4.5,"#bcaaa4"],[-30.5,0,1,62,4.5,"#bcaaa4"],[30.5,0,1,62,4.5,"#bcaaa4"],
- [-12,-25.5,1,9,4,"#e0d6cc"],[-12,-9,1,16,4,"#e0d6cc"],[-12,10,1,14,4,"#e0d6cc"],[-12,25.5,1,9,4,"#e0d6cc"],
- [-21,-10,18,1,4,"#e0d6cc"],[-21,10,18,1,4,"#e0d6cc"],
- [6,-25,1,10,4,"#e0d6cc"],[6,-4,1,24,4,"#e0d6cc"],[6,23,1,14,4,"#e0d6cc"],
- [10,-2,8,1,4,"#e0d6cc"],[24,-2,12,1,4,"#e0d6cc"],
- [-3,-24,8,1.6,1.1,"#6d4c41"],[-3,-28.8,8,1.2,2.4,"#5d4037"],
- ...[[-8,-10],[2,-10],[-8,20],[2,20]].flatMap(([x,z])=>[[x,z-2.2,3,1.1,.7,"#8d3b3b"],[x,z+2.2,3,1.1,.7,"#8d3b3b"],[x,z,1.6,1.6,.5,"#a1887f"]]),
- ...[-20,0,20].flatMap(z=>[[-26,z-4,4,3,.7,"#cfd8dc"],[-26,z-1.2,1,1,.6,"#8d6e63"],[-18,z-8.5,4,1.4,.8,"#6d4c41"],[-28.5,z+8.7,2.4,1.2,2.4,"#5d4037"]]),
- ...[12,19,26].flatMap(x=>[3,10,17].map(z=>[x,z,2.4,2.4,.9,"#a1887f"])),
- [18,26,14,1.6,1.1,"#5d4037"],[18,29.2,14,1.2,1.9,"#4e342e"],
- [18,-8,14,1.5,1,"#b0bec5"],[18,-14,14,1.5,1,"#b0bec5"],[18,-28.5,16,1.8,1,"#78909c"],[28.5,-20,2,2.5,2.4,"#cfd8dc"],[29,-8,1.5,8,1.6,"#8d6e63"]];
-/* decor: [prop, x, z, surface height]  — fixed positions; 1 plant & 4 suitcase stand on the floor */
-const BHDEC=[
- [3,-6,-24,1.1],[5,-2,-24,1.1],[0,.7,-24,1.1],[2,-5.5,-28.8,2.4],[2,-.5,-28.8,2.4],
- [5,-8,-10,.5],[3,2,-10,.5],[2,-8,20,.5],[5,2,20,.5],
- [1,-10.5,-27.5,0],[1,4.5,-27.5,0],[1,-10.5,27.5,0],[1,4.5,27.5,0],[1,4.5,-5,0],[4,-9.8,-21.5,0],[4,4.5,24,0],[4,-10.2,13,0],
- ...[-20,0,20].flatMap(z=>[[3,-26,z-1.2,.6],[5,-19,z-8.5,.8],[1,-13.5,z+8.5,0],[4,-19,z+5,0]]),
- [0,12,3,.9],[2,19,3,.9],[5,26,3,.9],[3,12,10,.9],[0,19,10,.9],[2,26,10,.9],[5,12,17,.9],[0,19,17,.9],[3,26,17,.9],
- [0,13,26,1.1],[5,18,26,1.1],[2,23,26,1.1],[2,13,29.2,1.9],[2,18,29.2,1.9],[2,23,29.2,1.9],[1,28.5,1,0],[1,28.5,22,0],[1,7.8,28.5,0],
- [0,13,-8,1],[5,18,-8,1],[0,23,-8,1],[5,14,-14,1],[2,22,-14,1],[5,12,-28.5,1],[0,24,-28.5,1],[2,29,-10.5,1.6],[2,29,-5.5,1.6]];
+ [0,-30.5,62,1,FL*2,"brick"],[0,30.5,62,1,FL*2,"brick"],[-30.5,0,1,62,FL*2,"brick"],[30.5,0,1,62,FL*2,"brick"],
+ ...BHW.map(([x,z,w,d])=>[x,z,w,d,CE,"plaster"]),...BHW.map(([x,z,w,d])=>[x,z,w,d,RF,"plaster",FL]),
+ bhSlab(-30,30,-30,-8),bhSlab(-30,-8,-8,8),bhSlab(2,30,-8,8),bhSlab(-30,30,8,14),bhSlab(-30,-4.5,14,25),bhSlab(-1.5,30,14,25),bhSlab(-30,30,25,30),
+ ...BHRS.map(([x,z,w,d])=>[x,z,w,d,RT,["gravel","plaster"],RF]),
+ [-3,-8.15,10.3,.3,FL+1,"planks",FL],[-3,8.15,10.3,.3,FL+1,"planks",FL],[-8.15,0,.3,16.3,FL+1,"planks",FL],[2.15,0,.3,16.3,FL+1,"planks",FL],
+ ...Array.from({length:10},(_,i)=>[-3,23.5-i,3,1,.4*(i+1),"planks"]),
+ ...BHF,
+ ...BHF.filter(f=>f[0]<-12||f[0]>6).map(f=>[f[0],f[1],f[2],f[3],f[4]+FL,f[5],FL,f[7]]),
+ ...[[14,-12],[22,-10],[16,-24],[26,-26]].map(([x,z])=>[x,z,2,2,1+FL,"crate",FL,1]),[-9.5,11,2.4,1,.6+FL,"wool",FL,1],[4,11,2.4,1,.6+FL,"wool",FL,1],...BHROOF];
+const bhShade=(h,k)=>{const n=parseInt(h.slice(1),16),f=v=>Math.max(0,Math.min(255,(v+k)|0));return`rgb(${f(n>>16)},${f((n>>8)&255)},${f(n&255)})`};
+const BHTEX={
+ stone:H=>H.f("#8a8a8a",44),
+ brick:H=>{H.f("#9c4a32",34);for(let k=0;k<4;k++){H.r(0,k*4+3,16,1,"#c9c1b4");for(let x=k%2?0:4;x<16;x+=8)H.r(x,k*4,1,3,"#c9c1b4")}},
+ plaster:H=>H.f("#e6dac4",16),
+ planks:H=>{H.f("#a47b4c",22);[3,7,11,15].forEach(y=>H.r(0,y,16,1,"#6e4b2a"));[[3,0],[11,4],[6,8],[13,12]].forEach(([x,y])=>H.r(x,y,1,3,"#6e4b2a"))},
+ darkwood:H=>{H.f("#5e3f26",18);[3,7,11,15].forEach(y=>H.r(0,y,16,1,"#3f2916"))},
+ marble:H=>{H.f("#f1e9da",10);H.r(0,0,8,8,"#dccfb5");H.r(8,8,8,8,"#dccfb5")},
+ carpet:H=>{H.f("#a02a2a",18);H.r(0,0,16,1,"#7b1c1c");H.r(0,8,16,1,"#7b1c1c")},
+ tile:H=>{H.f("#d3dbe0",8);H.r(0,7,16,1,"#9eadb5");H.r(7,0,1,16,"#9eadb5")},
+ wool:H=>H.f("#b23a3a",18),
+ bed:H=>{H.f("#f0f2f4",8);H.r(0,8,16,8,"#c0392b")},
+ roof:H=>{H.f("#59403a",20);for(let y=0;y<16;y+=4)H.r(0,y+3,16,1,"#3a2723")},
+ steel:H=>{H.f("#b9c4ca",10);H.r(0,0,16,1,"#8e9aa0");H.r(0,15,16,1,"#8e9aa0")},
+ crate:H=>{H.f("#9b7240",20);H.r(0,0,16,2,"#6a4a26");H.r(0,14,16,2,"#6a4a26");H.r(0,0,2,16,"#6a4a26");H.r(14,0,2,16,"#6a4a26");for(let i=0;i<16;i++)H.p(i,i,"#6a4a26")},
+ craft_top:H=>{H.f("#a47b4c",20);H.r(2,2,12,12,"#8a6034");H.r(2,7,12,1,"#5a3b1d");H.r(7,2,1,12,"#5a3b1d")},
+ craft_side:H=>{H.f("#a47b4c",20);H.r(0,0,16,2,"#6e4b2a");H.r(2,4,5,2,"#9aa4a8");H.r(3,6,1,6,"#6b4423");H.r(9,5,4,5,"#b8b8b8");H.r(10,6,2,3,"#7a7a7a")},
+ chest_top:H=>{H.f("#8b5a2b",22);H.r(0,0,16,1,"#4a2e14");H.r(0,15,16,1,"#4a2e14")},
+ chest_side:H=>{H.f("#8b5a2b",22);H.r(0,0,16,1,"#4a2e14");H.r(0,6,16,1,"#4a2e14");H.r(0,15,16,1,"#4a2e14")},
+ chest_front:H=>{H.f("#8b5a2b",22);H.r(0,0,16,1,"#4a2e14");H.r(0,6,16,1,"#4a2e14");H.r(0,15,16,1,"#4a2e14");H.r(7,5,2,4,"#d4d4d4");H.r(7,7,2,1,"#444")},
+ tnt_side:H=>{H.f("#c9301f",14);H.r(0,5,16,6,"#efefef");H.r(2,6,3,1,"#222");H.r(3,7,1,3,"#222");H.r(6,6,1,4,"#222");H.r(8,6,1,4,"#222");H.p(7,7,"#222");H.r(10,6,3,1,"#222");H.r(11,7,1,3,"#222")},
+ tnt_top:H=>{H.f("#a52a1d",12);H.r(6,6,4,4,"#6e1a12");H.r(7,7,2,2,"#222")},
+ shelf:H=>{H.f("#a47b4c",14);for(const y of[2,9]){H.r(0,y,16,5,"#3b2412");for(let x=1;x<15;x+=2)H.r(x,y,2,5,["#8b1e1e","#1e5a8b","#2e7d32","#6a1b9a","#c68a00","#4e342e"][(H.rnd()*6)|0])}H.r(0,0,16,2,"#6e4b2a");H.r(0,7,16,2,"#6e4b2a");H.r(0,14,16,2,"#6e4b2a")},
+ cake_top:H=>{H.f("#fff4f4",8);H.r(0,0,16,1,"#e8a0a0");H.r(7,7,2,2,"#c0182a")},
+ cake_side:H=>{H.f("#e8b98a",12);H.r(0,0,16,4,"#fff4f4");H.r(0,9,16,2,"#d44")},
+ bun_top:H=>{H.f("#d98b2b",16);for(let i=0;i<12;i++)H.p((H.rnd()*16)|0,(H.rnd()*16)|0,"#f6dfa0")},
+ bun_side:H=>{H.f("#e0a23c",14);H.r(0,0,16,1,"#b8741e")},
+ patty:H=>H.f("#5a3320",24),lettuce:H=>H.f("#3f9f46",34),cheese:H=>H.f("#ffd54a",12),
+ gravel:H=>{H.f("#9b9a96",50);for(let i=0;i<20;i++)H.p((H.rnd()*16)|0,(H.rnd()*16)|0,"#6e6d69")},
+ solar:H=>{H.f("#1f3b73",14);for(let i=0;i<16;i+=4){H.r(i,0,1,16,"#b8c4d6");H.r(0,i,16,1,"#b8c4d6")}},
+ grass_top:H=>H.f("#5aa845",40),
+ dirt_side:H=>{H.f("#7a5230",30);H.r(0,0,16,4,"#5aa845");for(let i=0;i<8;i++)H.p((H.rnd()*16)|0,4+((H.rnd()*2)|0),"#5aa845")},
+ furnace_front:H=>{H.f("#8c8c8c",34);H.r(3,3,10,5,"#2a2a2a");H.r(4,4,8,3,"#ff8c1a");H.r(3,10,10,3,"#3a3a3a")},
+ furnace_side:H=>H.f("#8c8c8c",34),
+ furnace_top:H=>{H.f("#7c7c7c",30);H.r(2,2,12,12,"#3a3a3a")},
+ pumpkin_top:H=>{H.f("#d9822b",24);H.r(7,7,2,2,"#4a7a2a")},
+ pumpkin_side:H=>{H.f("#e08a1f",24);for(let x=2;x<16;x+=4)H.r(x,0,1,16,"#b8661a");H.r(4,5,3,3,"#2a1608");H.r(9,5,3,3,"#2a1608");H.r(5,10,6,2,"#2a1608")},
+ barrel_top:H=>{H.f("#8a6a3e",18);H.r(2,2,12,12,"#6e5230");H.r(7,7,2,2,"#3b2a16")},
+ barrel_side:H=>{H.f("#8a6a3e",18);for(let x=0;x<16;x+=4)H.r(x,0,1,16,"#5e4526");H.r(0,3,16,1,"#4a4a4a");H.r(0,12,16,1,"#4a4a4a")},
+ hay_top:H=>{H.f("#d8b43a",30);for(let y=2;y<16;y+=4)H.r(0,y,16,1,"#a98a1e")},
+ hay_side:H=>{H.f("#d8b43a",30);H.r(0,0,16,3,"#b5902a");H.r(0,13,16,3,"#b5902a");H.r(7,0,2,16,"#6e4b2a")},
+ gun:H=>H.f("#3a3f44",16),
+ face:H=>{H.f("#e0b48a",10);H.r(3,5,3,3,"#ffffff");H.r(10,5,3,3,"#ffffff");H.r(4,6,2,2,"#2b3a8a");H.r(11,6,2,2,"#2b3a8a");H.r(5,11,6,1,"#7a3b2a")},
+ skin:H=>H.f("#e0b48a",10),
+ shirt:H=>{H.f("#ffffff",22);H.r(0,0,16,2,"#dcdcdc");H.r(7,2,2,14,"#e8e8e8")},
+ pants:H=>H.f("#4a5a9a",18)};
 const bhRng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 function loadThree(){return window.THREE?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";sc.onload=ok;sc.onerror=()=>no(new Error("The 3D engine couldn’t load (check your connection)."));document.head.appendChild(sc)})}
 function bhSync(){const r=S.room;if(!r||r.game!=="bh")return;if(r.phase==="play"&&r.bh&&(!BH||BH.gid!==r.bh.gid))bhStart(r.bh);else if(r.phase!=="play"&&BH)bhStop()}
 function bhGame(){const r=S.room,h=isHost(),n=S.players.length,ok=n>=2&&n<=8,hm=r.bhm||"seeker";let b;
- if(r.phase==="lobby")b=h?`<div class="card"><p>A lightweight 3D prop hunt. <b>Hiders</b> disguise as one of 6 props (burger, plant, wine, lamp, suitcase or coffee) and hide among the decor of the Grand Hotel &amp; Grill — jump onto tables and counters to blend in. <b>Seekers</b> have a gun — a hit reveals a hider. With 5+ players there are 2 seekers, and the seekers rotate every round.</p><label class="chk" style="gap:10px">When a hider is shot <select style="width:auto;margin:0" onchange="shotOpt('bhm',this.value)"><option value="seeker" ${hm==="seeker"?"selected":""}>They become a seeker</option><option value="spec" ${hm==="spec"?"selected":""}>They spectate a seeker</option></select></label>${roundsSel(r)}<button style="width:100%;margin-top:10px" ${ok?"":"disabled"} onclick="startBH()">Start hunt</button><p class="mute">${ok?"Ready!":`Burger Hunt needs 2–8 players (${n} here).`}</p></div>`:`<p class="sub" style="text-align:center">Waiting for the host to start… (${hm==="seeker"?"shot hiders become seekers":"shot hiders spectate"}, ${r.rounds||5} rounds)</p>`;
+ if(r.phase==="lobby")b=h?`<div class="card"><p>A lightweight 3D prop hunt. <b>Hiders</b> disguise as one of 10 blocks and items (crafting table, chest, TNT, bookshelf, cake, burger, furnace, pumpkin, barrel or hay bale) and hide among the identical blocks scattered on the tables, counters and shelves of a three-level hotel: ground floor, second floor and a rooftop with a penthouse. The layout of blocks changes every round. <b>Seekers</b> have a gun — a hit reveals a hider. With 5+ players there are 2 seekers, and the seekers rotate every round.</p><label class="chk" style="gap:10px">When a hider is shot <select style="width:auto;margin:0" onchange="shotOpt('bhm',this.value)"><option value="seeker" ${hm==="seeker"?"selected":""}>They become a seeker</option><option value="spec" ${hm==="spec"?"selected":""}>They spectate a seeker</option></select></label>${roundsSel(r)}<button style="width:100%;margin-top:10px" ${ok?"":"disabled"} onclick="startBH()">Start hunt</button><p class="mute">${ok?"Ready!":`Burger Hunt needs 2–8 players (${n} here).`}</p></div>`:`<p class="sub" style="text-align:center">Waiting for the host to start… (${hm==="seeker"?"shot hiders become seekers":"shot hiders spectate"}, ${r.rounds||5} rounds)</p>`;
  else b=`<div class="card" style="text-align:center"><div class="big">🍔</div><p>The hunt is on…</p></div>`;
  return frame("Burger Hunt",{...r,phase:"lobby"},b,"")}
 function startBH(){guard(async()=>{const r=S.room,ps=S.players;if(ps.length<2||ps.length>8){S.err="Burger Hunt needs 2–8 players.";return}await S.db.doc("rooms/"+S.code).update({phase:"play",bh:{gid:Date.now().toString(36),hm:r.bhm||"seeker",rounds:r.rounds||5,order:ps.map(p=>p.id)}})})}
 function bhStart(sh){bhStop();const ids=sh.order.filter(id=>S.players.some(p=>p.id===id));
- BH={gid:sh.gid,hm:sh.hm,rounds:sh.rounds,ids,P:{},scores:{},hits:{},phase:"wait",round:0,t:performance.now(),t0:performance.now(),timers:[],keys:{},fx:[],feed:[],mats:{},yaw:0,pitch:0,msg:"Loading 3D engine…",jx:0,jy:0,lx:0,ly:0,ls:0,lo:0,pcd:0,q:.75,spec:null,hello:{},hits0:0};
- BH.tm=(f,ms)=>BH.timers.push(setTimeout(()=>{if(BH)f()},ms));
+ BH={gid:sh.gid,hm:sh.hm,rounds:sh.rounds,ids,P:{},scores:{},hits:{},phase:"wait",round:0,t:performance.now(),t0:performance.now(),timers:[],keys:{},fx:[],feed:[],mats:{},yaw:0,pitch:0,msg:"Loading 3D engine…",jx:0,jy:0,lx:0,ly:0,ls:0,lo:0,pcd:0,q:.25,spec:null,hello:{},hits0:0,tx:{},tm2:{},rtimers:[],ep:0,off:0,he:0,se:0,nx:0,lb:0,away:{}};
+ BH.tm=(f,ms)=>BH.timers.push(setTimeout(()=>{if(BH)f()},ms));BH.rt=(f,ms)=>BH.rtimers.push(setTimeout(()=>{if(BH)f()},ms));
  ids.forEach((id,i)=>{const pl=S.players.find(p=>p.id===id);BH.P[id]={id,name:pl.name,color:COLORS[i%COLORS.length],role:0,x:0,y:0,z:0,vy:0,r:0,prop:0,ammo:8,rt:0,cd:0,buf:[],mk:""};BH.scores[id]=0});
- const d=document.createElement("div");d.id="bh";d.innerHTML=`<canvas id="bh-cv"></canvas><div id="bh-top"></div><div id="bh-cross"></div><div id="bh-msg"></div><div id="bh-feed"></div><div id="bh-props"></div><div id="bh-ammo"></div><div id="bh-ov"></div><div id="bh-btns"><button onclick="bhQuality()" id="bh-q">Quality: Medium</button><button onclick="bhLeave()">Leave</button></div><div class="stk" id="stkBL"><i></i></div><div class="stk" id="stkBR"><i></i></div><button class="bhb" id="bh-fire">🔫</button><button class="bhb" id="bh-jump">⤴</button>`;document.body.appendChild(d);
+ const d=document.createElement("div");d.id="bh";d.innerHTML=`<canvas id="bh-cv"></canvas><div id="bh-top"></div><div id="bh-cross"></div><div id="bh-msg"></div><div id="bh-feed"></div><div id="bh-props"></div><div id="bh-ammo"></div><div id="bh-ov"></div><div id="bh-btns"><button onclick="bhQuality()" id="bh-q">Quality: Retro</button><button onclick="bhLeave()">Leave</button></div><div class="stk" id="stkBL"><i></i></div><div class="stk" id="stkBR"><i></i></div><button class="bhb" id="bh-fire">🔫</button><button class="bhb" id="bh-jump">⤴</button>`;document.body.appendChild(d);
  bhHud(true);loadThree().then(()=>{if(BH&&BH.gid===sh.gid)bhInit()}).catch(e=>{if(BH){BH.msg=e.message;bhHud(true)}})}
-function bhStop(){if(!BH)return;const b=BH;BH=null;cancelAnimationFrame(b.raf);clearInterval(b.chk);b.timers.forEach(clearTimeout);if(b.net){try{b.net.hi.off();b.net.ev.off();b.net.st.off();b.net.hi.child(S.uid).remove();if(isH())b.net.base.remove()}catch(e){}}
+function bhStop(){if(!BH)return;const b=BH;BH=null;cancelAnimationFrame(b.raf);clearInterval(b.chk);clearInterval(b.wd);b.timers.forEach(clearTimeout);b.rtimers.forEach(clearTimeout);if(b.net){try{b.net.hi.off();b.net.ev.off();b.net.st.off();b.net.conn&&b.net.conn.off();b.net.so&&b.net.so.off();b.net.hi.child(S.uid).remove();if(isH())b.net.base.remove()}catch(e){}}
  try{document.exitPointerLock()}catch(e){}["keydown","keyup","mousemove","mousedown","mouseup"].forEach(t=>b.fn&&b.fn[t]&&document.removeEventListener(t,b.fn[t]));if(b.onResize)removeEventListener("resize",b.onResize);try{b.r&&b.r.dispose()}catch(e){}const d=$("#bh");if(d)d.remove();render()}
 function bhLeave(){bhStop();leave()}
-function bhQuality(){const q=[.5,.75,1],i=(q.indexOf(BH.q)+1)%3;BH.q=q[i];BH.r&&BH.r.setPixelRatio(BH.q*Math.min(1,window.devicePixelRatio||1));$("#bh-q").textContent="Quality: "+["Low","Medium","High"][i]}
+function bhClearRT(){BH.rtimers.forEach(clearTimeout);BH.rtimers=[]}
+const BHQ=[[.25,"Retro"],[.33,"Potato"],[.5,"Low"],[.75,"Medium"],[1,"High"]];
+function bhQuality(){const i=(BHQ.findIndex(q=>q[0]===BH.q)+1)%BHQ.length;BH.q=BHQ[i][0];BH.r&&BH.r.setPixelRatio(BH.q*Math.min(1,window.devicePixelRatio||1));$("#bh-q").textContent="Quality: "+BHQ[i][1]}
 const bhMat=c=>BH.mats[c]||(BH.mats[c]=new THREE.MeshLambertMaterial({color:c}));
-function bhPropMesh(k){const g=new THREE.Group();BHPARTS[k].forEach(([t,c,x,y,z,sx,sy,sz])=>{const m=new THREE.Mesh(BH.G[t],bhMat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);g.add(m)});return g}
-function bhSeekerMesh(col){const g=new THREE.Group(),add=(t,c,x,y,z,sx,sy,sz)=>{const m=new THREE.Mesh(BH.G[t],bhMat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);g.add(m)};add("C",col,0,.55,0,.35,1.1,.35);add("S","#ffe0bd",0,1.3,0,.25,.25,.25);add("C","#ffffff",0,1.68,0,.22,.32,.22);add("B","#343a40",.3,.9,-.35,.1,.12,.55);return g}
+function bhTex(n){if(BH.tx[n])return BH.tx[n];const c=document.createElement("canvas");c.width=c.height=16;const g=c.getContext("2d"),rnd=bhRng(n.length*131+n.charCodeAt(0)*7+n.charCodeAt(n.length-1));
+ const H={f:(col,v)=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){g.fillStyle=bhShade(col,(rnd()-.5)*v);g.fillRect(x,y,1,1)}},r:(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)},p:(x,y,col)=>{g.fillStyle=col;g.fillRect(x,y,1,1)},rnd};
+ (BHTEX[n]||BHTEX.stone)(H);const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;return BH.tx[n]=t}
+const bhTM=n=>BH.tm2[n]||(BH.tm2[n]=new THREE.MeshLambertMaterial({map:bhTex(n)}));
+function bhBoxGeo(w,h,d){const g=new THREE.BoxGeometry(w,h,d),u=g.attributes.uv,s=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];for(let f=0;f<6;f++)for(let v=0;v<4;v++){const i=f*4+v;u.setXY(i,u.getX(i)*s[f][0],u.getY(i)*s[f][1])}return g}
+const bhBlock=(w,h,d,tt,ts,tb)=>new THREE.Mesh(bhBoxGeo(w,h,d),[ts,ts,tt,tb||ts,ts,ts].map(bhTM));
+function bhPropMesh(k){const g=new THREE.Group(),add=(w,h,d,y,tt,ts,tb)=>{const m=bhBlock(w,h,d,tt,ts,tb);m.position.y=y;g.add(m);return m};
+ if(k===0)add(1,1,1,.5,"craft_top","craft_side","planks");
+ else if(k===1){const m=add(.9,.9,.9,.45,"chest_top","chest_side","chest_side");m.material[4]=bhTM("chest_front")}
+ else if(k===2)add(1,1,1,.5,"tnt_top","tnt_side","tnt_top");
+ else if(k===3)add(1,1,1,.5,"planks","shelf","planks");
+ else if(k===4)add(.9,.55,.9,.275,"cake_top","cake_side","cake_side");
+ else if(k===5){add(.9,.22,.9,.11,"bun_side","bun_side","bun_side");add(.96,.2,.96,.32,"patty","patty","patty");add(1,.08,1,.46,"lettuce","lettuce","lettuce");add(.9,.1,.9,.55,"cheese","cheese","cheese");add(.9,.3,.9,.75,"bun_top","bun_side","bun_side")}
+ else if(k===6){const m=add(1,1,1,.5,"furnace_top","furnace_side","furnace_top");m.material[4]=bhTM("furnace_front")}
+ else if(k===7)add(.95,.9,.95,.45,"pumpkin_top","pumpkin_side","pumpkin_top");
+ else if(k===8)add(.8,1,.8,.5,"barrel_top","barrel_side","barrel_top");
+ else add(1,.9,1,.45,"hay_top","hay_side","hay_top");
+ return g}
+const bhTMc=(n,c)=>BH.tm2[n+c]||(BH.tm2[n+c]=new THREE.MeshLambertMaterial({map:bhTex(n),color:c}));
+function bhSeekerMesh(col){const g=new THREE.Group(),bx=(w,h,d,x,y,z,mt)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mt);m.position.set(x,y,z);g.add(m)},sk=bhTM("skin"),pa=bhTM("pants");
+ bx(.22,.6,.22,-.12,.3,0,pa);bx(.22,.6,.22,.12,.3,0,pa);bx(.5,.65,.28,0,.925,0,bhTMc("shirt",col));bx(.17,.6,.17,-.34,.93,0,sk);bx(.17,.6,.17,.34,.93,0,sk);
+ bx(.42,.42,.42,0,1.46,0,[sk,sk,sk,sk,sk,bhTM("face")]);bx(.1,.12,.5,.3,.9,-.3,bhTM("gun"));return g}
 function bhInit(){const T=THREE;BH.G={B:new T.BoxGeometry(1,1,1),C:new T.CylinderGeometry(1,1,1,10),S:new T.SphereGeometry(1,8,6),K:new T.CylinderGeometry(1,.7,1,10)};
  const cv=$("#bh-cv");let r;try{r=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:"low-power"})}catch(e){BH.msg="Your browser couldn’t start 3D graphics (WebGL).";bhHud(true);return}
  BH.r=r;r.setPixelRatio(BH.q*Math.min(1,window.devicePixelRatio||1));r.setSize(innerWidth,innerHeight,false);
- const sc=BH.scene=new T.Scene();sc.background=new T.Color(0x9ad0f5);sc.fog=new T.Fog(0x9ad0f5,22,62);sc.add(new T.AmbientLight(0xffffff,.8));const dl=new T.DirectionalLight(0xffffff,.55);dl.position.set(8,20,6);sc.add(dl);
- const cam=BH.cam=new T.PerspectiveCamera(75,innerWidth/innerHeight,.1,80);cam.rotation.order="YXZ";sc.add(cam);
- const tc=document.createElement("canvas");tc.width=tc.height=64;const g2=tc.getContext("2d");if(g2){g2.fillStyle="#efe6d6";g2.fillRect(0,0,64,64);g2.fillStyle="#d8c9ad";g2.fillRect(0,0,32,32);g2.fillRect(32,32,32,32)}
- const tex=new T.CanvasTexture(tc);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(15,15);tex.magFilter=T.NearestFilter;const fl=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshLambertMaterial({map:tex}));fl.rotation.x=-Math.PI/2;sc.add(fl);
- const zone=(x,z,w,d,c)=>{const m=new T.Mesh(new T.PlaneGeometry(w,d),bhMat(c));m.rotation.x=-Math.PI/2;m.position.set(x,.02,z);sc.add(m)};zone(-21,0,18,60,"#9b6b6b");zone(18,-16,24,28,"#cfd8dc");zone(18,14,24,32,"#c8a27a");
- BHBOX.forEach(([x,z,w,d,h,c])=>{const m=new T.Mesh(BH.G.B,bhMat(c));m.scale.set(w,h,d);m.position.set(x,h/2,z);sc.add(m)});bhDecor();
- BH.gun=new T.Mesh(BH.G.B,bhMat("#343a40"));BH.gun.scale.set(.1,.12,.5);BH.gun.position.set(.28,-.27,-.55);cam.add(BH.gun);BH.gun.visible=false;
+ const sc=BH.scene=new T.Scene();sc.background=new T.Color(0x9aa3ad);sc.fog=new T.Fog(0x9aa3ad,26,80);sc.add(new T.AmbientLight(0xffffff,.88));const dl=new T.DirectionalLight(0xffffff,.4);dl.position.set(8,20,6);sc.add(dl);
+ const cam=BH.cam=new T.PerspectiveCamera(75,innerWidth/innerHeight,.1,110);cam.rotation.order="YXZ";sc.add(cam);
+
+ const fl=(x,z,w,d,tex,y)=>{const g=new T.PlaneGeometry(w,d),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*w,u.getY(i)*d);const m=new T.Mesh(g,bhTM(tex));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);sc.add(m)};
+ fl(0,0,60,60,"marble",0);fl(-21,0,18,60,"carpet",.02);fl(18,-16,24,28,"tile",.02);fl(18,14,24,32,"planks",.02);
+ BHBOX.forEach(([x,z,w,d,top,tex,y0])=>{const y=y0||0,h=top-y,tt=Array.isArray(tex)?tex[0]:tex,ts=Array.isArray(tex)?tex[1]:tex,m=bhBlock(w,h,d,tt,ts,ts);m.position.set(x,y+h/2,z);sc.add(m)});
+ BH.slots=bhSlots();
+ BH.gun=new T.Mesh(BH.G.B,bhTM("gun"));BH.gun.scale.set(.1,.12,.5);BH.gun.position.set(.28,-.27,-.55);cam.add(BH.gun);BH.gun.visible=false;
  BH.onResize=()=>{if(!BH)return;BH.r.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener("resize",BH.onResize);
- const cvs=$("#bh-cv"),fn=BH.fn={keydown:e=>{if(!BH)return;const k=e.key.toLowerCase();BH.keys[k]=1;if(k===" "||k.startsWith("arrow"))e.preventDefault();if(e.repeat)return;if("123456".includes(k)&&k)bhPick(+k-1);if(k==="r")BH.rq=true},keyup:e=>{if(BH)BH.keys[e.key.toLowerCase()]=0},
+ const cvs=$("#bh-cv"),fn=BH.fn={keydown:e=>{if(!BH)return;const k=e.key.toLowerCase();BH.keys[k]=1;if(k===" "||k.startsWith("arrow"))e.preventDefault();if(e.repeat)return;{const ni="1234567890".indexOf(k);if(k.length===1&&ni>=0)bhPick(ni)}if(k==="r")BH.rq=true},keyup:e=>{if(BH)BH.keys[e.key.toLowerCase()]=0},
   mousemove:e=>{if(BH&&document.pointerLockElement===cvs){BH.yaw-=e.movementX*.0025;BH.pitch=Math.max(-1.4,Math.min(1.4,BH.pitch-e.movementY*.0025))}},
   mousedown:e=>{if(!BH||e.button!==0||e.target.closest("button"))return;if(document.pointerLockElement!==cvs&&matchMedia("(pointer:fine)").matches){try{cvs.requestPointerLock()}catch(x){}return}BH.md=true;bhClick()},mouseup:()=>{if(BH)BH.md=false}};
  Object.keys(fn).forEach(t=>document.addEventListener(t,fn[t]));
@@ -697,14 +777,17 @@ function bhClick(){const me=BH.P[S.uid];if(me&&me.role===2){const sk=BH.ids.filt
 function bhNet(){const me=S.uid,quiet=()=>{};let rdb;try{rdb=firebase.database()}catch(e){BH.msg="Realtime Database isn’t set up yet (see the setup steps).";bhHud(true);return}
  const base=rdb.ref(`net/${S.code}/${BH.gid}`);BH.net={base,ev:base.child("ev"),st:base.child("st"),hi:base.child("hi")};
  const my=BH.net.hi.child(me);try{my.onDisconnect().remove()}catch(e){}my.set(BUILD).catch(quiet);
- BH.net.hi.on("child_added",x=>{if(BH)BH.hello[x.key]=x.val()||1});
- BH.net.hi.on("child_removed",x=>{if(!BH)return;delete BH.hello[x.key];if(BH.phase!=="over")bhGone(x.key)});
+ try{BH.net.so=rdb.ref(".info/serverTimeOffset");BH.net.so.on("value",x=>{if(BH)BH.off=x.val()||0})}catch(e){}
+ try{BH.net.conn=rdb.ref(".info/connected");BH.net.conn.on("value",x=>{if(BH&&x.val()===true){try{my.onDisconnect().remove()}catch(e){}my.set(BUILD).catch(quiet)}})}catch(e){}
+ BH.wd=setInterval(bhTick,250);
+ BH.net.hi.on("child_added",x=>{if(!BH)return;BH.hello[x.key]=x.val()||1;delete BH.away[x.key];const p=BH.P[x.key];if(p&&p.gone){p.gone=false}});
+ BH.net.hi.on("child_removed",x=>{if(!BH)return;delete BH.hello[x.key];if(BH.phase!=="wait"&&BH.phase!=="over")BH.away[x.key]=bhNow()});
  BH.net.ev.on("child_added",x=>{const v=x.val();if(BH&&v&&v.f!==me)try{bhHandle(v.f,v.m)}catch(e){console.error(e)}});
  const stIn=x=>{const v=x.val();if(BH&&v&&x.key!==me)bhHandle(x.key,v)};BH.net.st.on("child_added",stIn);BH.net.st.on("child_changed",stIn);
  BH.chk=setInterval(()=>{if(!BH||BH.phase!=="wait")return;const oth=BH.ids.filter(o=>o!==me),bad=oth.filter(o=>BH.hello[o]&&BH.hello[o]!==BUILD);
   BH.msg="Connecting players…<br><span style='font-size:15px;font-weight:400'>"+oth.map(o=>esc(BH.P[o].name)+": "+(!BH.hello[o]?"waiting for them":bad.includes(o)?"⚠ different version":"ready ✓")).join(" · ")+"</span>"+(bad.length?"<br><span style='font-size:15px;font-weight:400;color:#ffd43b'>Different site versions are open. Everyone press Ctrl+Shift+R, then the host starts again.</span>":"");bhHud(true);
   if(!isH())return;if(bad.length){if(performance.now()-BH.t0>25000){alert("Some players are on a different version of the site. Everyone needs to hard refresh (Ctrl+Shift+R), then start again.");S.db.doc("rooms/"+S.code).update({phase:"lobby",bh:null}).catch(quiet)}return}
-  if(oth.every(o=>BH.hello[o]))bemit({t:"rs",n:1,seed:Math.floor(Math.random()*1e9),sk:bhSeekers(1)});else if(performance.now()-BH.t0>40000){alert("Not everyone connected. Going back to the lobby.");S.db.doc("rooms/"+S.code).update({phase:"lobby",bh:null}).catch(quiet)}},500)}
+  if(oth.every(o=>BH.hello[o]))bemit({t:"rs",n:1,seed:Math.floor(Math.random()*1e9),sk:bhSeekers(1),t0:bhNow()});else if(performance.now()-BH.t0>40000){alert("Not everyone connected. Going back to the lobby.");S.db.doc("rooms/"+S.code).update({phase:"lobby",bh:null}).catch(quiet)}},500)}
 const bsend=m=>{if(!BH||!BH.net)return;try{if(m.t==="s")BH.net.st.child(S.uid).set(m);else BH.net.ev.push({f:S.uid,m})}catch(e){}};
 const bemit=m=>{bsend(m);bhHandle(S.uid,m)};
 function bhSeekers(n){const ids=BH.ids,k=ids.length>4?2:1,o=((n-1)*k)%ids.length;return Array.from({length:k},(_,i)=>ids[(o+i)%ids.length])}
@@ -712,40 +795,48 @@ function bhGone(o){const p=BH&&BH.P[o];if(!p||p.gone)return;p.gone=true;BH.feed.
 function bhCheck(){if(!BH||BH.phase!=="seek"||!isH())return;const al=BH.ids.map(i=>BH.P[i]).filter(p=>!p.gone);if(!al.some(p=>p.role===0))bhEnd("seekers");else if(!al.some(p=>p.role===1))bhEnd("hiders")}
 function bhEnd(w){if(!BH||BH.phase!=="seek"||!isH())return;const pts={};BH.ids.forEach(id=>{const p=BH.P[id];let n=BH.hits[id]||0;if(w==="hiders"&&p.role===0&&!p.gone)n+=3;if(w==="seekers"&&p.role===1&&!p.gone)n+=2;if(n)pts[id]=n});
  const sc={...BH.scores};Object.keys(pts).forEach(id=>sc[id]=(sc[id]||0)+pts[id]);const b=S.db.batch();Object.keys(pts).forEach(id=>b.update(S.db.doc(`rooms/${S.code}/players/${id}`),{score:firebase.firestore.FieldValue.increment(pts[id])}));b.commit().catch(()=>{});
- bemit({t:"re",w,pts,sc});
- if(BH.round>=BH.rounds)BH.tm(()=>{bemit({t:"mo",sc});BH.tm(()=>S.db.doc("rooms/"+S.code).update({phase:"lobby",bh:null}).catch(()=>{}),7000)},6500);
- else BH.tm(()=>bemit({t:"rs",n:BH.round+1,seed:Math.floor(Math.random()*1e9),sk:bhSeekers(BH.round+1)}),6500)}
+ bemit({t:"re",n:BH.round,w,pts,sc,nx:bhNow()+6500})}
+const bhNow=()=>Date.now()+(BH?BH.off:0);
+/* One watchdog (every 250 ms, no per-round timeouts) drives the round from deadlines every client shares. Any current host can carry on if the old one leaves. */
+function bhTick(){if(!BH)return;const n=bhNow();
+ Object.keys(BH.away).forEach(id=>{if(n-BH.away[id]>10000){delete BH.away[id];bhGone(id)}});
+ if(!isH())return;const ph=BH.phase;
+ if(ph==="hide"&&BH.he&&n>=BH.he)bemit({t:"ph",n:BH.round,se:n+SEEK*1000});
+ else if(ph==="seek"&&BH.se&&n>=BH.se)bhEnd("hiders");
+ else if(ph==="end"&&BH.nx&&n>=BH.nx){BH.nx=0;if(BH.round>=BH.rounds)bemit({t:"mo",sc:BH.scores,lb:n+7000});else bemit({t:"rs",n:BH.round+1,seed:Math.floor(Math.random()*1e9),sk:bhSeekers(BH.round+1),t0:n})}
+ else if(ph==="over"&&BH.lb&&n>=BH.lb){BH.lb=0;S.db.doc("rooms/"+S.code).update({phase:"lobby",bh:null}).catch(()=>{})}}
 function bhHandle(f,m){if(!BH)return;const P=BH.P,now=performance.now();
  switch(m.t){
  case"s":{const p=P[f];if(p&&p.role!==undefined){p.prop=m.p;(p.buf=p.buf||[]).push({t:now,x:m.x,y:m.y,z:m.z,r:m.r});if(p.buf.length>12)p.buf.shift()}break}
  case"pr":if(P[f])P[f].prop=m.i;break;
  case"sh":bhTracer(m);beep(240,.07,"square",.04);break;
- case"h":{const p=P[m.to],by=P[m.by];if(!p||p.role!==0||BH.phase!=="seek")break;BH.hits[m.by]=(BH.hits[m.by]||0)+1;beep(160,.25,"sawtooth",.07);
+ case"h":{const p=P[m.to],by=P[m.by];if(!p||p.role!==0||BH.phase!=="seek"||(m.n&&m.n!==BH.round))break;BH.hits[m.by]=(BH.hits[m.by]||0)+1;beep(160,.25,"sawtooth",.07);
   if(BH.hm==="seeker"){p.role=1;p.ammo=8;p.rt=0;p.cd=0}else{p.role=2;if(m.to===S.uid)BH.spec=m.by}
   BH.feed.push({t:now,m:`${esc(by?by.name:"?")} found ${esc(p.name)}!`});if(m.to===S.uid){BH.hint=BH.hm==="seeker"?"You were found! Now you hunt!":"You were found! Spectating…";BH.hintT=now}
   if(isH())bhCheck();break}
- case"rs":bhRound(m);if(isH())BH.tm(()=>bemit({t:"ph",p:"seek"}),HIDE*1000);break;
- case"ph":BH.phase="seek";BH.pt0=now;BH.hint="Seekers are loose!";BH.hintT=now;beep(660,.2,"square",.06);if(isH())BH.tm(()=>bhEnd("hiders"),SEEK*1000);break;
- case"re":BH.phase="end";BH.scores=m.sc;BH.result={w:m.w,pts:m.pts};chord(m.w==="hiders"?[392,523]:[523,392]);break;
- case"mo":BH.phase="over";BH.scores=m.sc;chord([523,659,784,1047]);break}
+ case"rs":if(m.n<=BH.round)break;BH.ep++;bhRound(m);BH.he=(m.t0||bhNow())+HIDE*1000;BH.se=0;BH.nx=0;BH.lb=0;break;
+ case"ph":if(BH.phase!=="hide"||(m.n&&m.n!==BH.round))break;BH.phase="seek";BH.pt0=now;BH.he=0;BH.se=m.se||bhNow()+SEEK*1000;BH.hint="Seekers are loose!";BH.hintT=now;beep(660,.2,"square",.06);break;
+ case"re":if((m.n&&m.n!==BH.round)||BH.phase==="end"||BH.phase==="over")break;BH.phase="end";BH.se=0;BH.he=0;BH.nx=m.nx||0;BH.scores=m.sc;BH.result={w:m.w,pts:m.pts};chord(m.w==="hiders"?[392,523]:[523,392]);break;
+ case"mo":BH.phase="over";BH.nx=0;BH.lb=m.lb||0;BH.scores=m.sc;chord([523,659,784,1047]);break}
  bhHud(true)}
 function bhRound(m){const now=performance.now(),rnd=bhRng(m.seed);BH.round=m.n;BH.phase="hide";BH.pt0=now;BH.hits={};BH.result=null;BH.fx.forEach(f=>{BH.scene&&BH.scene.remove(f.o)});BH.fx=[];
- BH.ids.forEach((id,i)=>{const p=BH.P[id],sp=BHSPAWN[i%8];p.role=m.sk.includes(id)?1:0;p.x=sp[0];p.z=sp[1];p.y=0;p.vy=0;p.r=Math.atan2(sp[0],sp[1]);p.prop=Math.floor(rnd()*6);p.ammo=8;p.rt=0;p.cd=0;p.buf=[]});
- const me=BH.P[S.uid];BH.yaw=me.r;BH.pitch=0;BH.hint=me.role===1?"You are a SEEKER!":"You are a HIDER — pick a prop (1–6) and hide!";BH.hintT=now;BH.spec=null;
- }
-function bhDecor(){const g=new THREE.Group(),dm=new THREE.Object3D(),pm=new THREE.Matrix4(),im=new THREE.Matrix4(),one=new THREE.Quaternion();
- for(let k=0;k<6;k++){const mine=BHDEC.filter(d=>d[0]===k);if(!mine.length)continue;BHPARTS[k].forEach(([t,c,x,y,z,sx,sy,sz])=>{const mesh=new THREE.InstancedMesh(BH.G[t],bhMat(c),mine.length);pm.compose(new THREE.Vector3(x,y,z),one,new THREE.Vector3(sx,sy,sz));mine.forEach((d,i)=>{dm.position.set(d[1],d[3],d[2]);dm.rotation.set(0,(i*2.399)%6.283,0);dm.scale.set(1,1,1);dm.updateMatrix();im.multiplyMatrices(dm.matrix,pm);mesh.setMatrixAt(i,im)});mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;g.add(mesh)})}
- BH.scat=g;BH.scene.add(g);BH.nProps=BHDEC.length}
+ BH.ids.forEach((id,i)=>{const p=BH.P[id],sp=BHSPAWN[i%8];p.role=m.sk.includes(id)?1:0;p.x=sp[0];p.z=sp[1];p.y=0;p.vy=0;p.r=Math.atan2(sp[0],sp[1]);p.prop=Math.floor(rnd()*BHP.length);p.ammo=8;p.rt=0;p.cd=0;p.buf=[]});
+ const me=BH.P[S.uid];BH.yaw=me.r;BH.pitch=0;BH.hint=me.role===1?"You are a SEEKER!":"You are a HIDER — pick a prop (1–6) and hide!";BH.hintT=now;BH.spec=null;if(BH.scene)bhProps(m.seed)}
+function bhSlots(){const out=[];BHBOX.forEach(b=>{if(!b[7])return;const w=b[2],d=b[3];if(w<.95||d<.95)return;const nx=Math.max(1,Math.floor((w-1.1)/1.8)+1),nz=Math.max(1,Math.floor((d-1.1)/1.8)+1);for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)out.push([b[0]-(nx-1)*.9+i*1.8,b[1]-(nz-1)*.9+j*1.8,b[4]])});return out}
+function bhProps(seed){if(BH.pg)BH.scene.remove(BH.pg);const rnd=bhRng(seed),sl=BH.slots.map(s=>[rnd(),s]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]),g=new THREE.Group(),taken=[];
+ for(const s of sl){if(taken.length>=190)break;if(rnd()>.7)continue;if(taken.some(t=>Math.abs(t[2]-s[2])<2&&Math.hypot(t[0]-s[0],t[1]-s[1])<2.0))continue;taken.push(s);const m=bhPropMesh(Math.floor(rnd()*BHP.length));m.position.set(s[0],s[2],s[1]);m.rotation.y=Math.floor(rnd()*4)*Math.PI/2;g.add(m)}
+ BH.pg=g;BH.pdata=taken;BH.nProps=taken.length;BH.scene.add(g)}
 function bhTracer(m){if(!BH.scene)return;const geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(m.x,m.y,m.z),new THREE.Vector3(m.ex,m.ey,m.ez)]),o=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xffe066}));BH.scene.add(o);BH.fx.push({o,t:performance.now()+140})}
 function bhPick(i){const me=BH&&BH.P[S.uid];if(!me||me.role!==0||!(BH.phase==="hide"||BH.phase==="seek"))return;if(BH.phase==="seek"&&BH.pcd>0){BH.hint="Prop change cooling down…";BH.hintT=performance.now();return}me.prop=i;BH.pcd=BH.phase==="seek"?2:0;bemit({t:"pr",i});beep(520,.06,"triangle",.05)}
-function bhGround(o){let g=0;for(const[x,z,w,d,h]of BHBOX)if(h<=o.y+.4&&h>g&&Math.abs(o.x-x)<w/2+.25&&Math.abs(o.z-z)<d/2+.25)g=h;return g}
-function bhPush(o,r){BHBOX.forEach(([x,z,w,d,h])=>{if(h<=o.y+.4)return;const cx=Math.max(x-w/2,Math.min(o.x,x+w/2)),cz=Math.max(z-d/2,Math.min(o.z,z+d/2)),dx=o.x-cx,dz=o.z-cz,m=Math.hypot(dx,dz);if(m<r){if(m>0){o.x+=dx/m*(r-m);o.z+=dz/m*(r-m)}else o.x+=r}});o.x=Math.max(-29.5+r,Math.min(29.5-r,o.x));o.z=Math.max(-29.5+r,Math.min(29.5-r,o.z))}
-function bhRayBox(o,d,b){let t0=0,t1=1e9;const mn=[b[0]-b[2]/2,0,b[1]-b[3]/2],mx=[b[0]+b[2]/2,b[4],b[1]+b[3]/2];for(let i=0;i<3;i++){if(Math.abs(d[i])<1e-8){if(o[i]<mn[i]||o[i]>mx[i])return 1e9}else{let a=(mn[i]-o[i])/d[i],c=(mx[i]-o[i])/d[i];if(a>c){const q=a;a=c;c=q}t0=Math.max(t0,a);t1=Math.min(t1,c);if(t0>t1)return 1e9}}return t0}
+function bhGround(o){let g=0;for(const b of BHBOX){const t=b[4];if(t<=o.y+.41&&t>g&&Math.abs(o.x-b[0])<b[2]/2+.25&&Math.abs(o.z-b[1])<b[3]/2+.25)g=t}return g}
+function bhCeil(x,z,y){let c=99;for(const b of BHBOX){const y0=b[6]||0;if(y0>y+.5&&y0<c&&Math.abs(x-b[0])<b[2]/2&&Math.abs(z-b[1])<b[3]/2)c=y0}return c}
+function bhPush(o,r){for(const b of BHBOX){const t=b[4],y0=b[6]||0;if(t<=o.y+.41||y0>=o.y+1.6)continue;const x=b[0],z=b[1],w=b[2],d=b[3],cx=Math.max(x-w/2,Math.min(o.x,x+w/2)),cz=Math.max(z-d/2,Math.min(o.z,z+d/2)),dx=o.x-cx,dz=o.z-cz,m=Math.hypot(dx,dz);if(m<r){if(m>0){o.x+=dx/m*(r-m);o.z+=dz/m*(r-m)}else o.x+=r}}o.x=Math.max(-29.5+r,Math.min(29.5-r,o.x));o.z=Math.max(-29.5+r,Math.min(29.5-r,o.z))}
+function bhRayBox(o,d,b){let t0=0,t1=1e9;const mn=[b[0]-b[2]/2,b[6]||0,b[1]-b[3]/2],mx=[b[0]+b[2]/2,b[4],b[1]+b[3]/2];for(let i=0;i<3;i++){if(Math.abs(d[i])<1e-8){if(o[i]<mn[i]||o[i]>mx[i])return 1e9}else{let a=(mn[i]-o[i])/d[i],c=(mx[i]-o[i])/d[i];if(a>c){const q=a;a=c;c=q}t0=Math.max(t0,a);t1=Math.min(t1,c);if(t0>t1)return 1e9}}return t0}
 function bhRaySph(o,d,c,r){const ox=o[0]-c[0],oy=o[1]-c[1],oz=o[2]-c[2],b=ox*d[0]+oy*d[1]+oz*d[2],cc=ox*ox+oy*oy+oz*oz-r*r,ds=b*b-cc;if(ds<0)return 1e9;const t=-b-Math.sqrt(ds);return t>0?t:1e9}
 function bhFire(){const me=BH.P[S.uid];if(me.cd>0||me.rt>0||me.ammo<=0)return;me.ammo--;me.cd=.38;
  const cp=Math.cos(BH.pitch),d=[-Math.sin(BH.yaw)*cp,Math.sin(BH.pitch),-Math.cos(BH.yaw)*cp],o=[me.x,me.y+1.55,me.z];let wall=60;BHBOX.forEach(b=>{const t=bhRayBox(o,d,b);if(t<wall)wall=t});
  let best=null,bt=wall;BH.ids.forEach(id=>{const p=BH.P[id];if(id===S.uid||p.role!==0||p.gone)return;const t=bhRaySph(o,d,[p.x,p.y+.6,p.z],.85);if(t<bt){bt=t;best=id}});
- bemit({t:"sh",x:o[0],y:o[1]-.15,z:o[2],ex:o[0]+d[0]*bt,ey:o[1]+d[1]*bt,ez:o[2]+d[2]*bt});if(best)bemit({t:"h",to:best,by:S.uid})}
+ bemit({t:"sh",x:o[0],y:o[1]-.15,z:o[2],ex:o[0]+d[0]*bt,ey:o[1]+d[1]*bt,ez:o[2]+d[2]*bt});if(best)bemit({t:"h",n:BH.round,to:best,by:S.uid})}
 function bhLoop(t){if(!BH)return;const dt=Math.min(.05,Math.max(0,(t-BH.t)/1000));BH.t=t;try{bhStep(t,dt);bhDraw(t)}catch(e){console.error(e)}if(BH)BH.raf=requestAnimationFrame(bhLoop)}
 function bhStep(t,dt){const me=BH.P[S.uid];if(!me||!BH.scene)return;const ph=BH.phase,play=ph==="hide"||ph==="seek",K=BH.keys;
  if(BH.pcd>0)BH.pcd-=dt;if(BH.lx||BH.ly){BH.yaw-=BH.lx*2.6*dt;BH.pitch=Math.max(-1.4,Math.min(1.4,BH.pitch-BH.ly*1.8*dt))}
@@ -760,14 +851,14 @@ function bhDraw(t){const me=BH.P[S.uid];if(!me||!BH.scene)return;
  BH.ids.forEach(id=>{const p=BH.P[id],key=p.gone||p.role===2?"x":p.role===1?"s"+p.color:"p"+p.prop;if(p.mk!==key){if(p.mesh)BH.scene.remove(p.mesh);p.mesh=key==="x"?null:key[0]==="s"?bhSeekerMesh(p.color):bhPropMesh(p.prop);if(p.mesh)BH.scene.add(p.mesh);p.mk=key}if(p.mesh){p.mesh.position.set(p.x,p.y,p.z);p.mesh.rotation.y=p.r;p.mesh.visible=!(id===S.uid&&p.role===1)}});
  let tg=me;if(me.role===2){tg=BH.P[BH.spec];if(!tg||tg.role!==1||tg.gone)tg=BH.ids.map(i=>BH.P[i]).find(p=>p.role===1&&!p.gone)||me}
  const c=BH.cam;if(tg.role===1){const own=tg===me;c.position.set(tg.x,tg.y+1.55,tg.z);c.rotation.set(own?BH.pitch:0,own?BH.yaw:tg.r,0);BH.gun.visible=own&&BH.phase!=="end"}
- else{const cp=Math.cos(BH.pitch),d=[-Math.sin(BH.yaw)*cp,Math.sin(BH.pitch),-Math.cos(BH.yaw)*cp];c.position.set(tg.x-d[0]*4,Math.max(.4,tg.y+.9-d[1]*4),tg.z-d[2]*4);c.rotation.set(BH.pitch,BH.yaw,0);BH.gun.visible=false}
+ else{const cp=Math.cos(BH.pitch),d=[-Math.sin(BH.yaw)*cp,Math.sin(BH.pitch),-Math.cos(BH.yaw)*cp];{const cx=tg.x-d[0]*4,cz=tg.z-d[2]*4;c.position.set(cx,Math.min(Math.max(tg.y+.3,tg.y+.9-d[1]*4),bhCeil(cx,cz,tg.y)-.25),cz)}c.rotation.set(BH.pitch,BH.yaw,0);BH.gun.visible=false}
  BH.fx=BH.fx.filter(f=>{if(t>f.t){BH.scene.remove(f.o);f.o.geometry.dispose();f.o.material.dispose();return false}return true});
  BH.r.render(BH.scene,c)}
 const bhSet=(id,h)=>{const e=document.getElementById(id);if(e&&e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}};
 function bhHud(force){if(!BH)return;const me=BH.P[S.uid],now=performance.now();if(!me||BH.phase==="wait"){bhSet("bh-ov",`<b style="font-size:22px">${BH.msg}</b>`);const o=$("#bh-ov");if(o)o.style.background="#000";bhSet("bh-top","");bhSet("bh-props","");bhSet("bh-ammo","");return}
- const ph=BH.phase,left=ph==="hide"?HIDE-(now-BH.pt0)/1000:ph==="seek"?SEEK-(now-BH.pt0)/1000:0,al=BH.ids.map(i=>BH.P[i]).filter(p=>!p.gone),hid=al.filter(p=>p.role===0).length,sk=al.filter(p=>p.role===1).length;
+ const ph=BH.phase,left=ph==="hide"?(BH.he-bhNow())/1000:ph==="seek"?(BH.se-bhNow())/1000:0,al=BH.ids.map(i=>BH.P[i]).filter(p=>!p.gone),hid=al.filter(p=>p.role===0).length,sk=al.filter(p=>p.role===1).length;
  bhSet("bh-top",`<span>🍔 Round ${BH.round}/${BH.rounds}</span>${ph==="hide"||ph==="seek"?`<span>${ph==="hide"?"Hiding":"Hunt"} ⏱ ${Math.max(0,Math.ceil(left))}s</span>`:""}<span>Hiders ${hid} · Seekers ${sk}</span>`);
- bhSet("bh-props",me.role===0&&(ph==="hide"||ph==="seek")?BHP.map((p,i)=>`<button class="bhp ${me.prop===i?"sel":""}" onclick="bhPick(${i})" title="${p.n}">${p.i}<small>${i+1}</small></button>`).join(""):"");
+ bhSet("bh-props",me.role===0&&(ph==="hide"||ph==="seek")?BHP.map((p,i)=>`<button class="bhp ${me.prop===i?"sel":""}" onclick="bhPick(${i})" title="${p.n}">${p.i}<small>${(i+1)%10}</small></button>`).join(""):"");
  const sp=BH.P[BH.spec];bhSet("bh-ammo",me.role===1&&ph==="seek"?`🔫 ${me.ammo}/8${me.rt>0?" · reloading…":""}`:me.role===2&&ph==="seek"?`👁 Spectating ${sp?esc(sp.name):"a seeker"} — click to switch`:"");
  bhSet("bh-cross",me.role===1&&ph==="seek"?" ":"");const cr=$("#bh-cross");if(cr)cr.style.display=me.role===1&&ph==="seek"?"block":"none";
  bhSet("bh-msg",BH.hint&&now-BH.hintT<3500?BH.hint:"");BH.feed=BH.feed.filter(f=>now-f.t<6000).slice(-4);bhSet("bh-feed",BH.feed.map(f=>`<div>${f.m}</div>`).join(""));
