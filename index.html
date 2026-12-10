@@ -138,6 +138,7 @@ main{padding-bottom:90px}
 </style>
 <style>#bh-cv{image-rendering:crisp-edges;image-rendering:pixelated}</style>
 <style>#bh-props{flex-wrap:wrap;gap:6px;padding:0 6px}.bhp{width:52px}@media (pointer:coarse){.bhp{width:42px;font-size:20px}.bhp small{font-size:10px}}</style>
+<style>.lkr{display:flex;flex-wrap:wrap;align-items:center;gap:3px;padding:6px 8px;margin:4px 0;border-radius:10px;border:2px solid transparent}.lkr.cur{border-color:var(--acc);background:rgba(255,200,0,.12)}.lkn{width:22px;font-weight:700;opacity:.55;font-size:13px}.lkb{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:34px;border:2px solid var(--ink);border-radius:6px;font-weight:800;text-transform:uppercase;font-size:17px;background:var(--card,#fff);color:var(--ink)}.lkb.e{background:transparent;border-style:dashed;opacity:.7}.lkb.m{opacity:.6}.lkr.ok .lkb{background:#2f9e44;color:#fff;border-color:#237a34}</style>
 </head>
 <body><button id="mute" onclick="toggleMute()" aria-label="Toggle sound">🔊</button><div id="eggR" onclick="eggStart()"></div><div id="rx"></div><div id="rwrap"><button class="ghost" onclick="sendReact('😂')" aria-label="Laugh">😂</button><button class="ghost" onclick="sendReact('🇹🇼')" aria-label="Taiwan flag">🇹🇼</button><button class="ghost" onclick="sendReact('🫃')" aria-label="Pregnant man">🫃</button><button class="ghost" onclick="sendReact('🇮🇱')" aria-label="Israel flag">🇮🇱</button><button class="ghost" onclick="sendReact('🪬')" aria-label="Hamsa">🪬</button></div><main id="app"><p class="sub">Loading…</p></main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -189,7 +190,7 @@ function games(){return `<h1>Mongrel Games</h1><p class="sub">Join a friend’s 
 <button class="gcard" style="--c:#d6336c" onclick="S.game='imp';S.page='home';S.err='';render()"><span class="ge">🕵️</span><b>Guess the Impostor</b><span class="mute">One player doesn’t know the word. Hint, bluff, vote.</span></button>
 <button class="gcard" style="--c:#1c7ed6" onclick="S.game='wave';S.page='home';S.err='';render()"><span class="ge">🎯</span><b>Wavelength</b><span class="mute">Read your friend’s mind on a dial. Score up to 3 points.</span></button>
 <button class="gcard" style="--c:#f08c00" onclick="S.game='hang';S.page='home';S.err='';render()"><span class="ge">🍔</span><b>Burger Hangman</b><span class="mute">Guess the word before the burger is built.</span></button>
-<button class="gcard" style="--c:#2f9e44" onclick="S.game='scat';S.page='home';S.err='';render()"><span class="ge">🚌</span><b>Scattergories</b><span class="mute">Stop the bus! Fast answers, one random letter.</span></button><button class="gcard" style="--c:#7048e8" onclick="S.game='shot';S.page='home';S.err='';render()"><span class="ge">🔫</span><b>Mongrel Shot</b><span class="mute">Top-down blob shooter. Pick upgrades, win 5 rounds.</span></button><button class="gcard" style="--c:#e8590c" onclick="S.game='bh';S.page='home';S.err='';render()"><span class="ge">🍔</span><b>Burger Hunt</b><span class="mute">3D prop hunt. Hide as food, or hunt the hiders.</span></button><p class="mute">More games coming soon.</p>`}
+<button class="gcard" style="--c:#2f9e44" onclick="S.game='scat';S.page='home';S.err='';render()"><span class="ge">🚌</span><b>Scattergories</b><span class="mute">Stop the bus! Fast answers, one random letter.</span></button><button class="gcard" style="--c:#7048e8" onclick="S.game='shot';S.page='home';S.err='';render()"><span class="ge">🔫</span><b>Mongrel Shot</b><span class="mute">Top-down blob shooter. Pick upgrades, win 5 rounds.</span></button><button class="gcard" style="--c:#e8590c" onclick="S.game='bh';S.page='home';S.err='';render()"><span class="ge">🍔</span><b>Burger Hunt</b><span class="mute">3D prop hunt. Hide as food, or hunt the hiders.</span></button><button class="gcard" style="--c:#0ca678" onclick="S.game='lk';S.page='home';S.err='';render()"><span class="ge">🔗</span><b>Mongrel Link</b><span class="mute">Chain-link word duel. Only first letters show. 15 seconds a word.</span></button><p class="mute">More games coming soon.</p>`}
 const norm=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
 function guessBox(r){return r.impostor===S.uid&&r.guessOn?`<div class="card"><h2>Think you know the word?</h2><input id="gw" maxlength="40" placeholder="Guess the secret word"><button style="width:100%" onclick="guessWord($('#gw').value)">Submit guess</button><p class="mute">Right = you win. Wrong = the crew wins.</p></div>`:""}
 function setGuess(on){guard(()=>S.db.doc("rooms/"+S.code).update({guessOn:on}))}
@@ -211,6 +212,7 @@ function maybeAdvance(){const r=S.room;if(!r||!S.players.length)return;
  if(!S.players.some(p=>p.id===r.host)&&S.players[0].id===S.uid&&S.claim!==r.host){S.claim=r.host;S.db.doc("rooms/"+S.code).update({host:S.uid}).catch(()=>{})}
  if(r.host!==S.uid)return;
  if(r.game==="wave"){if((r.phase==="setup"||r.phase==="clue")&&r.dl&&Date.now()>r.dl+1500){const k="x"+r.round+"-"+r.dl;if(S.adv!==k){S.adv=k;nextWave()}}if(r.phase==="guess"){const g=S.players.filter(p=>p.id!==r.maker);if(g.length&&(g.every(p=>p.wg&&p.wg.round===r.round)||(r.dl&&Date.now()>r.dl+2500))&&S.adv!=="w"+r.round+"-"+r.dl){S.adv="w"+r.round+"-"+r.dl;revealWave().catch(()=>{S.adv=null})}}return}
+ if(r.game==="lk"){lkHost();return}
  if(r.game==="shot")return;
  if(r.game==="hang"){if(r.phase==="guess"&&r.dl&&Date.now()>r.dl+1500){const k="h"+r.round+"-"+r.dl;if(S.adv!==k){S.adv=k;hangStep(null).catch(()=>{S.adv=null})}}return}
  if(r.game==="scat"){if(r.phase==="play"){const ci=r.ci||0;if(S.players.every(p=>p[sk(r,ci)])||(r.dl&&Date.now()>r.dl+1500)){const k="c"+r.round+"-"+ci;if(S.adv!==k){S.adv=k;scatNext().catch(()=>{S.adv=null})}}}return}
@@ -272,7 +274,7 @@ function paintTimers(){const now=Date.now();document.querySelectorAll("[data-dl]
 function tick(){paintTimers();const r=S.room;if(!S.db||!r)return;maybeAdvance();
  if(r.game==="wave"&&r.phase==="guess"&&r.dl&&Date.now()>r.dl&&r.maker!==S.uid){const m=S.players.find(p=>p.id===S.uid);if(m&&!(m.wg&&m.wg.round===r.round)&&S.alock!==r.dl){S.alock=r.dl;lockGuess()}}}
 setInterval(tick,500);
-const GN={imp:"Guess the Impostor",wave:"Wavelength",hang:"Burger Hangman",scat:"Scattergories",shot:"Mongrel Shot",bh:"Burger Hunt"};
+const GN={imp:"Guess the Impostor",wave:"Wavelength",hang:"Burger Hangman",scat:"Scattergories",shot:"Mongrel Shot",bh:"Burger Hunt",lk:"Mongrel Link"};
 const rn=r=>r.round-(r.r0||0),last=r=>rn(r)>=(r.rounds||5);
 const winners=()=>{const m=Math.max(0,...S.players.map(p=>p.score||0)),w=S.players.filter(p=>(p.score||0)===m);return w.map(p=>esc(p.name)).join(" & ")+(w.length>1?" win!":" wins!")};
 const roundsSel=r=>`<label class="chk" style="gap:10px;margin-top:10px">Rounds <select style="width:auto;margin:0" onchange="setRounds(this.value)">${[1,2,3,5,8,10].map(n=>`<option ${n===(r.rounds||5)?"selected":""}>${n}</option>`).join("")}</select></label>`;
@@ -515,7 +517,7 @@ function eggSay(t){const el=$("#eg-t");EGG.full=t;EGG.i=0;EGG.typing=true;el.tex
 function eggDone(){EGG.typing=false;if(EGG.step===1&&!EGG.to)EGG.to=setTimeout(eggBattle,2500)}
 function eggNext(){if(!EGG||!EGG.full)return;if(EGG.typing){clearInterval(EGG.iv);$("#eg-t").textContent=EGG.full;eggDone();return}if(EGG.step===0){EGG.step=1;eggSay("* And I have never known defeat.")}else eggBattle()}
 function eggEnd(){if(!EGG)return;utStop();const o=EGG.o;clearInterval(EGG.iv);clearTimeout(EGG.to);clearTimeout(EGG.t1);clearTimeout(EGG.t2);o.classList.remove("on");setTimeout(()=>o.remove(),700);EGG=null}
-const BUILD="bh-r5-2026-12-07";
+const BUILD="bh-r6-2026-12-10";
 function interp(p,t){const bf=p.buf,n=bf.length,rt=t-90;if(n===1||rt<=bf[0].t){p.x=bf[0].x;p.y=bf[0].y;return}
  let i=n-1;while(i>1&&bf[i-1].t>rt)i--;const a=bf[i-1],b=bf[i],span=b.t-a.t||1;
  if(rt>b.t){const e=Math.min(rt-b.t,150);p.x=b.x+(b.x-a.x)/span*e;p.y=b.y+(b.y-a.y)/span*e}else{const f=Math.max(0,Math.min(1,(rt-a.t)/span));p.x=a.x+(b.x-a.x)*f;p.y=a.y+(b.y-a.y)*f}}
@@ -622,6 +624,80 @@ function utDraw(){const u=UT,x=u.x;x.setTransform(1,0,0,1,0,0);x.fillStyle="#000
  ["FIGHT","ACT","ITEM","MERCY"].forEach((n,i)=>{const bxp=[32,185,345,500][i],sel=u.sel===i&&(u.st==="menu"||u.st==="sub"||u.st==="fight");x.strokeStyle=sel?"#ff0":"#ff8a00";x.lineWidth=3;x.strokeRect(bxp,432,110,38);x.fillStyle=i===3&&u.comp>=4?"#ff0":sel?"#ff0":"#ff8a00";x.font=FONT(22);x.textAlign="center";x.fillText(n,bxp+60,440);x.textAlign="left";if(sel)utBurger(x,bxp+14,451,.8,1)})}
 /* ===== Burger Hunt: lightweight 3D prop hunt (Three.js loaded on demand) ===== */
 let BH=null;const HIDE=25,SEEK=210;
+/* ===== Mongrel Link: a chain-link word duel =====
+   Everyone secretly builds a chain of linked words. Opponents only see the first letters. The words are stored as salted hashes, so they can't be read in dev tools;
+   the host judges guesses by comparing hashes. Turn order, a 15 s clock per word, one more letter revealed after every fail, and a redeem turn for the players after a finisher. */
+const LKM={"1v1":2,"1v1v1":3,"1v1v1v1":4},LKT=15000,LKC={};
+const lkNorm=s=>String(s||"").toLowerCase().replace(/[^a-z]/g,"");
+function lkHash(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+ h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
+const lkSalt=(k,uid)=>k.gid+"|"+uid+"|";
+const lkPrefixes=(salt,w)=>Array.from({length:w.length},(_,j)=>lkHash(salt+w.slice(0,j+1))).join(",");
+/* the letters of a word that are visible: its first letter plus however many extra letters earlier fails revealed */
+function lkShown(k,owner,c,wi,extra){const key=k.gid+owner+wi+":"+extra;if(LKC[key])return LKC[key];let pre=c.f[wi];const px=c.x[wi].split(","),salt=lkSalt(k,owner);
+ for(let j=0;j<extra&&pre.length<c.n[wi];j++){let f="";for(const ch of "abcdefghijklmnopqrstuvwxyz")if(lkHash(salt+pre+ch)===px[pre.length]){f=ch;break}if(!f)break;pre+=f}return LKC[key]=pre}
+const lkMeta=()=>{const r=S.room;return{need:LKM[r.lkm||"1v1"]||2,n:Math.max(4,Math.min(10,+r.lkn||6))}};
+function startLk(){guard(async()=>{const r=S.room,ps=S.players,{need,n}=lkMeta();if(ps.length!==need){S.err=`${r.lkm||"1v1"} needs exactly ${need} players.`;return}
+ const order=shuffle(ps.map(p=>p.id)),tgt={},w={},rv={},gs={},sol={};order.forEach((id,i)=>{tgt[id]=order[(i+1)%order.length];w[id]=0;rv[id]=Array(n).fill(0);gs[id]=0;sol[id]=[]});
+ const b=S.db.batch();ps.forEach(p=>b.update(S.db.doc(`rooms/${S.code}/players/${p.id}`),{lkc:null,lg:null,lkp:null}));
+ b.update(S.db.doc("rooms/"+S.code),{phase:"write",lkAb:null,lk:{gid:Date.now().toString(36),n,order,tgt,w,rv,gs,sol,t:0,dl:0,done:[],win:[],log:[],fin:false}});await b.commit();S.lkMine=null})}
+function lkSubmit(){const k=S.room.lk;if(!k)return;const ws=[];for(let i=0;i<k.n;i++){const e=$("#lkw"+i),v=((e&&e.value)||"").trim();if(!/^[A-Za-z]{2,16}$/.test(v)){S.err=`Word ${i+1} must be one word of 2–16 letters (A–Z).`;render();return}ws.push(v.toLowerCase())}
+ const salt=lkSalt(k,S.uid);S.lkMine={g:k.gid,w:ws};ls.set("lk"+k.gid,JSON.stringify(ws));
+ guard(()=>S.db.doc(`rooms/${S.code}/players/${S.uid}`).update({lkc:{g:k.gid,f:ws.map(w=>w[0]),n:ws.map(w=>w.length),x:ws.map(w=>lkPrefixes(salt,w))}}))}
+function lkGuess(){const r=S.room,k=r.lk;if(!k||r.phase!=="play"||k.order[k.t]!==S.uid||S.lkBusy)return;const el=$("#lkg"),v=lkNorm(el&&el.value);if(!v)return;
+ S.lkBusy=true;const s=Date.now();S.lkSeq=s;S.drafts["lkg|"+dctx()]="";if(el)el.value="";
+ S.db.doc(`rooms/${S.code}/players/${S.uid}`).update({lg:{g:k.gid,s,w:v}}).catch(()=>{S.lkBusy=false;S.err="Couldn’t send your guess. Try again.";render()});render()}
+function lkBack(){guard(async()=>{const b=S.db.batch();S.players.forEach(p=>b.update(S.db.doc(`rooms/${S.code}/players/${p.id}`),{lkc:null,lg:null,lkp:null}));b.update(S.db.doc("rooms/"+S.code),{phase:"lobby",lk:null,lkAb:null});await b.commit()})}
+/* ---- host: judges guesses and the clock ---- */
+function lkHost(){const r=S.room,k=r.lk;if(!k||(r.phase!=="write"&&r.phase!=="play"))return;const now=Date.now(),P=id=>S.players.find(p=>p.id===id);
+ if(k.order.some(id=>!P(id))){const key="la"+k.gid;if(S.adv!==key){S.adv=key;S.db.doc("rooms/"+S.code).update({phase:"lobby",lk:null,lkAb:"A player left, so the game was cancelled."}).catch(()=>{S.adv=null})}return}
+ if(r.phase==="write"){if(k.order.every(id=>{const c=(P(id)||{}).lkc;return c&&c.g===k.gid})){const key="lw"+k.gid;if(S.adv!==key){S.adv=key;S.db.doc("rooms/"+S.code).update({phase:"play","lk.t":0,"lk.dl":now+LKT}).catch(()=>{S.adv=null})}}return}
+ const cur=k.order[k.t],pl=P(cur),lg=pl&&pl.lg;
+ if(lg&&lg.g===k.gid&&lg.s>(k.gs[cur]||0)){const key="lg"+k.gid+cur+lg.s;if(S.adv===key)return;S.adv=key;lkJudge(k,cur,lg,now,false).catch(()=>{S.adv=null});return}
+ if(k.dl&&now>k.dl+1500){const key="lt"+k.gid+k.dl;if(S.adv===key)return;S.adv=key;lkJudge(k,cur,lg&&lg.g===k.gid?lg:null,now,true).catch(()=>{S.adv=null})}}
+function lkNext(k,now){const N=k.order.length;if(k.t>=N-1){if(k.done.length){k.fin=true;k.win=k.done.slice();k.dl=0;return}k.t=0}else k.t++;
+ const nx=k.order[k.t],lg=(S.players.find(p=>p.id===nx)||{}).lg;k.gs[nx]=Math.max(k.gs[nx]||0,lg&&lg.s||0);k.dl=now+LKT}
+async function lkJudge(k0,cur,lg,now,timeout){const k=JSON.parse(JSON.stringify(k0)),own=S.players.find(p=>p.id===k.tgt[cur]),c=own&&own.lkc;if(!c||c.g!==k.gid)return;
+ const wi=k.w[cur],parts=c.x[wi].split(","),guess=lkNorm(lg&&lg.w),ok=!timeout&&guess.length===c.n[wi]&&lkHash(lkSalt(k,own.id)+guess)===parts[parts.length-1];
+ if(lg)k.gs[cur]=Math.max(k.gs[cur]||0,lg.s);
+ if(ok){k.w[cur]++;k.sol[cur].push(guess);k.log.push({u:cur,t:"ok",w:guess,i:wi});if(k.w[cur]>=k.n){k.done.push(cur);lkNext(k,now)}else k.dl=now+LKT}
+ else{k.rv[cur][wi]=Math.min((k.rv[cur][wi]||0)+1,c.n[wi]-1);k.log.push({u:cur,t:timeout?"to":"no",i:wi});lkNext(k,now)}
+ k.log=k.log.slice(-12);await S.db.doc("rooms/"+S.code).update({lk:k,phase:k.fin?"done":"play"})}
+/* ---- every client: sounds, publish my words once the game is over ---- */
+function lkSync(){const r=S.room;if(!r||r.game!=="lk"||!r.lk)return;const k=r.lk;
+ if(S.lkBusy&&((k.gs[S.uid]||0)>=S.lkSeq||k.order[k.t]!==S.uid))S.lkBusy=false;
+ if(r.phase==="done"&&S.lkMine&&S.lkMine.g===k.gid&&S.lkPub!==k.gid){S.lkPub=k.gid;S.db.doc(`rooms/${S.code}/players/${S.uid}`).update({lkp:{g:k.gid,w:S.lkMine.w}}).catch(()=>{S.lkPub=null})}
+ const pv=S.lkPrev;S.lkPrev={g:k.gid,n:k.log.length,t:k.t,ph:r.phase};
+ if(pv&&pv.g===k.gid){if(k.log.length>pv.n){const e=k.log[k.log.length-1];e.t==="ok"?chord([523,659]):beep(180,.25,"sawtooth",.05)}
+  if(r.phase==="play"&&(pv.t!==k.t||pv.ph!==r.phase)&&k.order[k.t]===S.uid){beep(784,.12,"square",.05);S.drafts["lkg|"+dctx()]="";setTimeout(()=>{const e=$("#lkg");if(e)e.focus()},60)}
+  if(r.phase==="done"&&pv.ph!=="done")chord([392,523,659,784])}}
+/* ---- UI ---- */
+const lkBoxes=(word,L,cls)=>Array.from({length:L},(_,j)=>{const ch=word[j];return`<span class="lkb ${ch?cls||"":"e"}">${ch?esc(ch):"&nbsp;"}</span>`}).join("");
+function lkChain(k,gu){const ow=k.tgt[gu],op=S.players.find(p=>p.id===ow),c=op&&op.lkc;if(!c||c.g!==k.gid)return`<p class="mute">Loading…</p>`;
+ const mine=ow===S.uid&&S.lkMine&&S.lkMine.g===k.gid?S.lkMine.w:null,sol=k.sol[gu]||[],at=k.w[gu];
+ return c.f.map((f,i)=>{const solved=i<at,cur=i===at&&S.room.phase==="play",word=solved?sol[i]:mine?mine[i]:lkShown(k,ow,c,i,(k.rv[gu]||[])[i]||0);
+  return`<div class="lkr ${solved?"ok":cur?"cur":""}"><span class="lkn">${i+1}</span>${lkBoxes(word||f,c.n[i],mine&&!solved?"m":"")}</div>`}).join("")}
+function lkGame(){const r=S.room,h=isHost(),k=r.lk,ph=r.phase,P=id=>S.players.find(p=>p.id===id)||{},m=r.lkm||"1v1",{need,n}=lkMeta();let b="";
+ if(k&&!S.lkMine&&k.gid){const v=ls.get("lk"+k.gid);if(v)try{S.lkMine={g:k.gid,w:JSON.parse(v)}}catch(e){}}
+ if(ph==="lobby"||!k){
+  b=(r.lkAb?`<p class="err">${esc(r.lkAb)}</p>`:"")+(h?`<div class="card"><p>A chain-link word duel. Everyone secretly builds a <b>chain of linked words</b>, like <b>SUN → FLOWER → POT → HOLDER</b> (sunflower, flowerpot, pot holder). Opponents only see the <b>first letter</b> of each word. You take turns guessing the chain you’re given, <b>15 seconds per word</b>. A wrong guess or running out of time ends your turn and reveals one more letter of that word. If someone clears their whole chain, the players after them in the turn order get a redeem turn to tie.</p>
+   <label class="chk" style="gap:10px">Mode <select style="width:auto;margin:0" onchange="shotOpt('lkm',this.value)">${Object.keys(LKM).map(x=>`<option ${x===m?"selected":""}>${x}</option>`).join("")}</select></label>
+   <label class="chk" style="gap:10px;margin-top:8px">Words per chain <select style="width:auto;margin:0" onchange="shotOpt('lkn',+this.value)">${[4,5,6,7,8,9,10].map(x=>`<option ${x===n?"selected":""}>${x}</option>`).join("")}</select></label>
+   <button style="width:100%;margin-top:10px" ${S.players.length===need?"":"disabled"} onclick="startLk()">Start game</button><p class="mute">${S.players.length===need?"Ready!":`${m} needs exactly ${need} players (${S.players.length} here).`}</p></div>`
+   :`<p class="sub" style="text-align:center">Waiting for the host to start… (${m}, ${n} words per chain)</p>`);
+ }else if(ph==="write"){const mine=P(S.uid).lkc&&P(S.uid).lkc.g===k.gid,ready=k.order.filter(id=>{const c=P(id).lkc;return c&&c.g===k.gid}).length;
+  b=mine?`<div class="card" style="text-align:center"><div class="big">🔗</div><p>Chain locked in. Waiting for the others… <b>${ready}/${k.order.length}</b></p>${S.lkMine&&S.lkMine.g===k.gid?`<div class="mute">Your chain</div>${S.lkMine.w.map((w,i)=>`<div class="lkr"><span class="lkn">${i+1}</span>${lkBoxes(w,w.length,"m")}</div>`).join("")}`:""}</div>`
+   :`<div class="card"><h2>Build your chain (${k.n} words)</h2><p class="mute">Each word should link to the next one, like SUN → FLOWER → POT → HOLDER. Your opponent only gets to see the first letter of each word. Players ready: ${ready}/${k.order.length}</p>${Array.from({length:k.n},(_,i)=>`<input id="lkw${i}" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Word ${i+1}">`).join("")}<button style="width:100%" onclick="lkSubmit()">Lock in my chain</button></div>`;
+ }else{const cur=k.order[k.t],own=k.tgt[cur],play=ph==="play",mineTurn=play&&cur===S.uid,nm=id=>esc(P(id).name)+(id===S.uid?" (you)":"");
+  const score=`<div class="card">${k.order.map((id,i)=>`<div class="lb"><span>${play&&k.t===i?"▶ ":""}${nm(id)} <span class="mute">→ ${esc(P(k.tgt[id]).name)}’s chain</span></span><b>${k.w[id]}/${k.n}</b></div>`).join("")}</div>`;
+  const log=k.log.slice(-6).reverse().map(e=>`<div>${esc(P(e.u).name)} ${e.t==="ok"?`✓ <b>${esc(e.w)}</b>`:e.t==="to"?"⏰ ran out of time on word "+(e.i+1):"✗ missed word "+(e.i+1)}</div>`).join("");
+  if(play)b+=`<div class="card" style="text-align:center"><div class="mute">${mineTurn?"Your turn! Guess ":nm(cur)+" is guessing "}${esc(P(own).name)}${own===S.uid?" (your)":"’s"} chain</div><div class="big"><span data-dl="${k.dl}"></span></div></div>`;
+  b+=`<div class="card"><h2>${own===S.uid?"Your chain":esc(P(own).name)+"’s chain"}</h2>${lkChain(k,cur)}${mineTurn?`<input id="lkg" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24" placeholder="Word ${k.w[cur]+1}…" onkeydown="if(event.key==='Enter')lkGuess()"><button style="width:100%" ${S.lkBusy?"disabled":""} onclick="lkGuess()">${S.lkBusy?"Checking…":"Guess"}</button>`:""}</div>`;
+  if(!play){const wn=k.win||[],ch=id=>{const w=P(id).lkp&&P(id).lkp.g===k.gid?P(id).lkp.w:null;return w?w.map(esc).join(" → "):"…"};
+   b=`<div class="card" style="text-align:center"><div class="big">🏆 ${wn.length>1?"It’s a tie: "+wn.map(id=>esc(P(id).name)).join(" & "):esc(P(wn[0]).name)+" wins!"}</div><p class="mute">${wn.length>1?"Everyone who cleared their chain tied.":"Chain cleared first."}</p>${k.order.map(id=>`<div style="margin-top:8px"><b>${esc(P(id).name)}’s chain</b> <span class="mute">(guessed ${k.w[k.order[(k.order.indexOf(id)+k.order.length-1)%k.order.length]]}/${k.n})</span><div>${ch(id)}</div></div>`).join("")}${h?`<button style="width:100%;margin-top:12px" onclick="lkBack()">Back to lobby</button>`:`<p class="mute">Waiting for the host…</p>`}</div>`+b}
+  b+=score+(log?`<div class="card mute">${log}</div>`:"")}
+ return frame("Mongrel Link",{...r,phase:"lobby"},b,"")}
+
 const BHP=[{n:"Crafting Table",i:"🛠️"},{n:"Chest",i:"📦"},{n:"TNT",i:"🧨"},{n:"Bookshelf",i:"📚"},{n:"Cake",i:"🎂"},{n:"Burger",i:"🍔"},{n:"Furnace",i:"🔥"},{n:"Pumpkin",i:"🎃"},{n:"Barrel",i:"🛢️"},{n:"Hay Bale",i:"🌾"},{n:"Leaves",i:"🌿"}];
 const BHSPAWN=[[-7.5,8.5],[-5.5,8.5],[-3.5,8.5],[-1.5,8.5],[.5,8.5],[2.5,8.5],[4.5,8.5],[6.5,8.5]];
 /* The Grand Hotel & Grill: everything sits on a 1x1x1 block grid. One ground floor (y 0-4), a ceiling slab (4-5) and a walkable roof (surface y=5),
@@ -751,13 +827,13 @@ const bhRng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math
 function loadThree(){return window.THREE?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";sc.onload=ok;sc.onerror=()=>no(new Error("The 3D engine couldn’t load (check your connection)."));document.head.appendChild(sc)})}
 function bhSync(){const r=S.room;if(!r||r.game!=="bh")return;if(r.phase==="play"&&r.bh&&(!BH||BH.gid!==r.bh.gid))bhStart(r.bh);else if(r.phase!=="play"&&BH)bhStop()}
 function bhGame(){const r=S.room,h=isHost(),n=S.players.length,ok=n>=2&&n<=8,hm=r.bhm||"seeker";let b;
- if(r.phase==="lobby")b=h?`<div class="card"><p>A lightweight 3D prop hunt. <b>Hiders</b> disguise as one of 11 blocks and items (crafting table, chest, TNT, bookshelf, cake, burger, furnace, pumpkin, barrel, hay bale or leaves) and hide among the identical blocks of a block-built hotel with a ground floor and a rooftop. Everything is on a grid: stand still for 3 seconds and you snap into the grid, so slot yourself into a missing bookshelf, a notch in a bush or a gap in a pile. The layout of blocks changes every round. <b>Seekers</b> have a gun — a hit reveals a hider. With 5+ players there are 2 seekers, and the seekers rotate every round.</p><label class="chk" style="gap:10px">When a hider is shot <select style="width:auto;margin:0" onchange="shotOpt('bhm',this.value)"><option value="seeker" ${hm==="seeker"?"selected":""}>They become a seeker</option><option value="spec" ${hm==="spec"?"selected":""}>They spectate a seeker</option></select></label>${roundsSel(r)}<label class="chk" style="gap:10px;margin-top:10px">Hunt time (seconds) <input id="bhsec" type="number" min="30" max="1800" step="10" value="${r.bhs||210}" style="width:90px;margin:0" onchange="shotOpt('bhs',Math.max(30,Math.min(1800,Math.round(+this.value||210))))"></label><button style="width:100%;margin-top:10px" ${ok?"":"disabled"} onclick="startBH()">Start hunt</button><p class="mute">${ok?"Ready!":`Burger Hunt needs 2–8 players (${n} here).`}</p></div>`:`<p class="sub" style="text-align:center">Waiting for the host to start… (${hm==="seeker"?"shot hiders become seekers":"shot hiders spectate"}, ${r.rounds||5} rounds, ${r.bhs||210}s hunt)</p>`;
+ if(r.phase==="lobby")b=h?`<div class="card"><p>A lightweight 3D prop hunt. <b>Hiders</b> disguise as one of 11 blocks and items (crafting table, chest, TNT, bookshelf, cake, burger, furnace, pumpkin, barrel, hay bale or leaves) and hide among the identical blocks of a block-built hotel with a ground floor and a rooftop. Everything is on a grid: stand still for 3 seconds and you snap into the grid, so slot yourself into a missing bookshelf, a notch in a bush or a gap in a pile. The layout of blocks changes every round. <b>Seekers</b> have a gun — a hit reveals a hider. Every so often the hiders <b>whistle</b>: seekers hear it from each hider’s position and get the direction of the nearest one. With 5+ players there are 2 seekers, and the seekers rotate every round.</p><label class="chk" style="gap:10px">When a hider is shot <select style="width:auto;margin:0" onchange="shotOpt('bhm',this.value)"><option value="seeker" ${hm==="seeker"?"selected":""}>They become a seeker</option><option value="spec" ${hm==="spec"?"selected":""}>They spectate a seeker</option></select></label>${roundsSel(r)}<label class="chk" style="gap:10px;margin-top:10px">Hunt time (seconds) <input id="bhsec" type="number" min="30" max="1800" step="10" value="${r.bhs||210}" style="width:90px;margin:0" onchange="shotOpt('bhs',Math.max(30,Math.min(1800,Math.round(+this.value||210))))"></label><label class="chk" style="gap:10px;margin-top:10px">Hider whistle every (seconds, 0 = off) <input id="bhwsec" type="number" min="0" max="600" step="5" value="${r.bhw==null?60:r.bhw}" style="width:90px;margin:0" onchange="shotOpt('bhw',(v=>v>0&&v<10?10:Math.min(600,v))(Math.max(0,Math.round(+this.value||0))))"></label><button style="width:100%;margin-top:10px" ${ok?"":"disabled"} onclick="startBH()">Start hunt</button><p class="mute">${ok?"Ready!":`Burger Hunt needs 2–8 players (${n} here).`}</p></div>`:`<p class="sub" style="text-align:center">Waiting for the host to start… (${hm==="seeker"?"shot hiders become seekers":"shot hiders spectate"}, ${r.rounds||5} rounds, ${r.bhs||210}s hunt, ${(r.bhw==null?60:r.bhw)?"whistle every "+(r.bhw==null?60:r.bhw)+"s":"no whistle"})</p>`;
  else b=`<div class="card" style="text-align:center"><div class="big">🍔</div><p>The hunt is on…</p></div>`;
  return frame("Burger Hunt",{...r,phase:"lobby"},b,"")}
-function startBH(){guard(async()=>{const r=S.room,ps=S.players;if(ps.length<2||ps.length>8){S.err="Burger Hunt needs 2–8 players.";return}await S.db.doc("rooms/"+S.code).update({phase:"play",bh:{gid:Date.now().toString(36),hm:r.bhm||"seeker",rounds:r.rounds||5,st:Math.max(30,Math.min(1800,Math.round(+r.bhs||210))),order:ps.map(p=>p.id)}})})}
+function startBH(){guard(async()=>{const r=S.room,ps=S.players;if(ps.length<2||ps.length>8){S.err="Burger Hunt needs 2–8 players.";return}await S.db.doc("rooms/"+S.code).update({phase:"play",bh:{gid:Date.now().toString(36),hm:r.bhm||"seeker",rounds:r.rounds||5,st:Math.max(30,Math.min(1800,Math.round(+r.bhs||210))),wh:r.bhw==null?60:Math.max(0,Math.min(600,Math.round(+r.bhw||0))),order:ps.map(p=>p.id)}})})}
 function bhStart(sh){bhStop();const ids=sh.order.filter(id=>S.players.some(p=>p.id===id));
  BH={gid:sh.gid,hm:sh.hm,rounds:sh.rounds,ids,P:{},scores:{},hits:{},phase:"wait",round:0,t:performance.now(),t0:performance.now(),timers:[],keys:{},fx:[],feed:[],mats:{},yaw:0,pitch:0,msg:"Loading 3D engine…",jx:0,jy:0,lx:0,ly:0,ls:0,lo:0,pcd:0,q:.33,spec:null,hello:{},hits0:0,tx:{},tm2:{},rtimers:[],ep:0,off:0,he:0,se:0,nx:0,lb:0,away:{}};
- BH.seek=Math.max(30,Math.min(1800,Math.round(+sh.st||210)));BH.tm=(f,ms)=>BH.timers.push(setTimeout(()=>{if(BH)f()},ms));BH.rt=(f,ms)=>BH.rtimers.push(setTimeout(()=>{if(BH)f()},ms));
+ BH.seek=Math.max(30,Math.min(1800,Math.round(+sh.st||210)));BH.wh=sh.wh==null?60:Math.max(0,+sh.wh||0);BH.wn=0;BH.tm=(f,ms)=>BH.timers.push(setTimeout(()=>{if(BH)f()},ms));BH.rt=(f,ms)=>BH.rtimers.push(setTimeout(()=>{if(BH)f()},ms));
  ids.forEach((id,i)=>{const pl=S.players.find(p=>p.id===id);BH.P[id]={id,name:pl.name,color:COLORS[i%COLORS.length],role:0,x:0,y:0,z:0,vy:0,r:0,prop:0,ammo:8,rt:0,cd:0,buf:[],mk:""};BH.scores[id]=0});
  const d=document.createElement("div");d.id="bh";d.innerHTML=`<canvas id="bh-cv"></canvas><div id="bh-top"></div><div id="bh-cross"></div><div id="bh-msg"></div><div id="bh-feed"></div><div id="bh-props"></div><div id="bh-ammo"></div><div id="bh-ov"></div><div id="bh-btns"><button onclick="bhLeave()">Leave</button></div><div class="stk" id="stkBL"><i></i></div><div class="stk" id="stkBR"><i></i></div><button class="bhb" id="bh-fire">🔫</button><button class="bhb" id="bh-jump">⤴</button>`;document.body.appendChild(d);
  bhHud(true);loadThree().then(()=>{if(BH&&BH.gid===sh.gid)bhInit()}).catch(e=>{if(BH){BH.msg=e.message;bhHud(true)}})}
@@ -834,8 +910,21 @@ function bhEnd(w){if(!BH||BH.phase!=="seek"||!isH())return;const pts={};BH.ids.f
  bemit({t:"re",n:BH.round,w,pts,sc,nx:bhNow()+6500})}
 const bhNow=()=>Date.now()+(BH?BH.off:0);
 /* One watchdog (every 250 ms, no per-round timeouts) drives the round from deadlines every client shares. Any current host can carry on if the old one leaves. */
+/* ---- hunt whistle: every few seconds each hider whistles, heard in stereo from their position ---- */
+function bhWhistleSnd(p,i){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const me=BH.P[S.uid]||p,dx=p.x-me.x,dz=p.z-me.z,dist=Math.hypot(dx,dz),yaw=BH.yaw||0,rg=dx*Math.cos(yaw)-dz*Math.sin(yaw),
+  pan=dist<.5?0:Math.max(-1,Math.min(1,rg/dist)),vol=.16*Math.max(.12,Math.min(1,1.25-dist/38)),T=AC.currentTime+i*.12,f=1700+(i%4)*150,o=AC.createOscillator(),lf=AC.createOscillator(),lg=AC.createGain(),g=AC.createGain(),pn=AC.createStereoPanner?AC.createStereoPanner():null;
+  o.type="sine";o.frequency.setValueAtTime(f,T);o.frequency.linearRampToValueAtTime(f*1.35,T+.35);o.frequency.linearRampToValueAtTime(f*1.1,T+1);lf.frequency.value=38;lg.gain.value=45;lf.connect(lg);lg.connect(o.frequency);
+  g.gain.setValueAtTime(.0001,T);g.gain.linearRampToValueAtTime(vol,T+.05);g.gain.setValueAtTime(vol,T+.8);g.gain.exponentialRampToValueAtTime(.0001,T+1.1);
+  o.connect(g);if(pn){pn.pan.value=pan;g.connect(pn);pn.connect(AC.destination)}else g.connect(AC.destination);o.start(T);lf.start(T);o.stop(T+1.15);lf.stop(T+1.15)}catch(e){}}
+function bhWhistle(){const me=BH.P[S.uid];if(!me)return;const hs=BH.ids.map(id=>BH.P[id]).filter(p=>p&&p.role===0&&!p.gone);if(!hs.length)return;
+ hs.forEach((p,i)=>bhWhistleSnd(p,i));const now=performance.now();
+ if(me.role===0){BH.hint="📣 Whistle! The seekers can hear you";BH.hintT=now;return}
+ let best=null,bd=1e9;hs.forEach(p=>{const d=Math.hypot(p.x-me.x,p.z-me.z);if(d<bd){bd=d;best=p}});if(!best)return;
+ const yaw=BH.yaw||0,dx=best.x-me.x,dz=best.z-me.z,fw=-dx*Math.sin(yaw)-dz*Math.cos(yaw),rg=dx*Math.cos(yaw)-dz*Math.sin(yaw),a=Math.atan2(rg,fw),ar=["⬆️","↗️","➡️","↘️","⬇️","↙️","⬅️","↖️"][((Math.round(a/(Math.PI/4))%8)+8)%8],lv=best.y>me.y+2.5?" · higher up":best.y<me.y-2.5?" · lower down":"";
+ BH.hint=`📣 Whistle! Nearest hider ≈ ${Math.max(2,Math.round(bd/2)*2)} blocks ${ar}${lv}`;BH.hintT=now}
 function bhTick(){if(!BH)return;const n=bhNow();
  Object.keys(BH.away).forEach(id=>{if(n-BH.away[id]>10000){delete BH.away[id];bhGone(id)}});
+ if(BH.phase==="seek"&&BH.wn&&n>=BH.wn){BH.wn+=BH.wh*1000;if(BH.wn<=n)BH.wn=n+BH.wh*1000;bhWhistle()}
  if(!isH())return;const ph=BH.phase;
  if(ph==="hide"&&BH.he&&n>=BH.he)bemit({t:"ph",n:BH.round,se:n+BH.seek*1000});
  else if(ph==="seek"&&BH.se&&n>=BH.se)bhEnd("hiders");
@@ -850,9 +939,9 @@ function bhHandle(f,m){if(!BH)return;const P=BH.P,now=performance.now();
   if(BH.hm==="seeker"){p.role=1;p.ammo=8;p.rt=0;p.cd=0}else{p.role=2;if(m.to===S.uid)BH.spec=m.by}
   BH.feed.push({t:now,m:`${esc(by?by.name:"?")} found ${esc(p.name)}!`});if(m.to===S.uid){BH.hint=BH.hm==="seeker"?"You were found! Now you hunt!":"You were found! Spectating…";BH.hintT=now}
   if(isH())bhCheck();break}
- case"rs":if(m.n<=BH.round)break;BH.ep++;bhRound(m);BH.he=(m.t0||bhNow())+HIDE*1000;BH.se=0;BH.nx=0;BH.lb=0;break;
- case"ph":if(BH.phase!=="hide"||(m.n&&m.n!==BH.round))break;BH.phase="seek";BH.pt0=now;BH.he=0;BH.se=m.se||bhNow()+BH.seek*1000;BH.hint="Seekers are loose!";BH.hintT=now;beep(660,.2,"square",.06);break;
- case"re":if((m.n&&m.n!==BH.round)||BH.phase==="end"||BH.phase==="over")break;BH.phase="end";BH.se=0;BH.he=0;BH.nx=m.nx||0;BH.scores=m.sc;BH.result={w:m.w,pts:m.pts};chord(m.w==="hiders"?[392,523]:[523,392]);break;
+ case"rs":if(m.n<=BH.round)break;BH.ep++;bhRound(m);BH.he=(m.t0||bhNow())+HIDE*1000;BH.se=0;BH.nx=0;BH.lb=0;BH.wn=0;break;
+ case"ph":if(BH.phase!=="hide"||(m.n&&m.n!==BH.round))break;BH.phase="seek";BH.pt0=now;BH.he=0;BH.se=m.se||bhNow()+BH.seek*1000;BH.wn=BH.wh?BH.se-BH.seek*1000+BH.wh*1000:0;BH.hint="Seekers are loose!";BH.hintT=now;beep(660,.2,"square",.06);break;
+ case"re":if((m.n&&m.n!==BH.round)||BH.phase==="end"||BH.phase==="over")break;BH.phase="end";BH.se=0;BH.he=0;BH.wn=0;BH.nx=m.nx||0;BH.scores=m.sc;BH.result={w:m.w,pts:m.pts};chord(m.w==="hiders"?[392,523]:[523,392]);break;
  case"mo":BH.phase="over";BH.nx=0;BH.lb=m.lb||0;BH.scores=m.sc;chord([523,659,784,1047]);break}
  bhHud(true)}
 function bhRound(m){const now=performance.now(),rnd=bhRng(m.seed);BH.round=m.n;BH.phase="hide";BH.pt0=now;BH.hits={};BH.result=null;BH.fx.forEach(f=>{BH.scene&&BH.scene.remove(f.o)});BH.fx=[];
@@ -905,7 +994,7 @@ function bhDraw(t){const me=BH.P[S.uid];if(!me||!BH.scene)return;
 const bhSet=(id,h)=>{const e=document.getElementById(id);if(e&&e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}};
 function bhHud(force){if(!BH)return;const me=BH.P[S.uid],now=performance.now();if(!me||BH.phase==="wait"){bhSet("bh-ov",`<b style="font-size:22px">${BH.msg}</b>`);const o=$("#bh-ov");if(o)o.style.background="#000";bhSet("bh-top","");bhSet("bh-props","");bhSet("bh-ammo","");return}
  const ph=BH.phase,left=ph==="hide"?(BH.he-bhNow())/1000:ph==="seek"?(BH.se-bhNow())/1000:0,al=BH.ids.map(i=>BH.P[i]).filter(p=>!p.gone),hid=al.filter(p=>p.role===0).length,sk=al.filter(p=>p.role===1).length;
- bhSet("bh-top",`<span>🍔 Round ${BH.round}/${BH.rounds}</span>${ph==="hide"||ph==="seek"?`<span>${ph==="hide"?"Hiding":"Hunt"} ⏱ ${Math.max(0,Math.ceil(left))}s</span>`:""}<span>Hiders ${hid} · Seekers ${sk}</span>`);
+ bhSet("bh-top",`<span>🍔 Round ${BH.round}/${BH.rounds}</span>${ph==="hide"||ph==="seek"?`<span>${ph==="hide"?"Hiding":"Hunt"} ⏱ ${Math.max(0,Math.ceil(left))}s</span>`:""}${ph==="seek"&&BH.wn?`<span>📣 ${Math.max(0,Math.ceil((BH.wn-bhNow())/1000))}s</span>`:""}<span>Hiders ${hid} · Seekers ${sk}</span>`);
  bhSet("bh-props",me.role===0&&(ph==="hide"||ph==="seek")?BHP.map((p,i)=>`<button class="bhp ${me.prop===i?"sel":""}" onclick="bhPick(${i})" title="${p.n}">${p.i}<small>${"1234567890-"[i]}</small></button>`).join(""):"");
  const sp=BH.P[BH.spec];bhSet("bh-ammo",me.role===0&&(ph==="hide"||ph==="seek")?(me.snapped?"🧱 Snapped into the grid":me.still>.4?"⏳ Snapping in "+Math.max(1,Math.ceil(3-me.still))+"s…":"Stand still for 3s to snap into the grid"):me.role===1&&ph==="seek"?`🔫 ${me.ammo}/8${me.rt>0?" · reloading…":""}`:me.role===2&&ph==="seek"?`👁 Spectating ${sp?esc(sp.name):"a seeker"} — click to switch`:"");
  bhSet("bh-cross",me.role===1&&ph==="seek"?" ":"");const cr=$("#bh-cross");if(cr)cr.style.display=me.role===1&&ph==="seek"?"block":"none";
@@ -930,7 +1019,7 @@ function manage(){const cs=cats();
 ${S.err?`<p class="err">${esc(S.err)}</p>`:""}
 ${cs.map((c,i)=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>${esc(c.name)}</b> <span class="mute">(${c.words.length})</span></span><button class="ghost sm" style="margin:0" onclick="delCat(${i})">🗑 Delete category</button></div><div>${c.words.map((w,j)=>`<span class="pill">${esc(w)}${c.hints[w.toLowerCase()]?` <i style="font-weight:400">— ${esc(c.hints[w.toLowerCase()])}</i>`:""} <a style="cursor:pointer;margin-left:4px" title="${c.hints[w.toLowerCase()]?"Edit":"Add"} hint" onclick="editHint(${i},${j})">💡</a><a style="cursor:pointer;margin-left:4px" title="Delete word" onclick="delWord(${i},${j})">✕</a></span>`).join("")}</div></div>`).join("")}`}
 
-function game(){const g=S.room.game;return g==="wave"?waveGame():g==="hang"?hangGame():g==="scat"?scatGame():g==="shot"?shotGame():g==="bh"?bhGame():impGame()}
+function game(){const g=S.room.game;return g==="wave"?waveGame():g==="hang"?hangGame():g==="scat"?scatGame():g==="shot"?shotGame():g==="bh"?bhGame():g==="lk"?lkGame():impGame()}
 function impGame(){const r=S.room,h=isHost(),me=r.impostor===S.uid;let b="";
  const head=`<div class="card"><div class="mute" style="text-align:center">Room code — share it with friends</div><div style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap"><div class="code">${esc(S.code)}</div><button class="ghost sm" style="margin:0" onclick="copyLink(this)">🔗 Copy invite link</button></div><div>${S.players.map(p=>`<span class="pill">${p.id===r.host?"👑 ":""}${esc(p.name)}${p.id===S.uid?" (you)":""}${kickLnk(p.id)}</span>`).join("")}</div></div>`;
  if(r.phase==="lobby"){const cs=cats();if(!S.sel)S.sel=new Set(cs.map(c=>c.name));
@@ -956,7 +1045,7 @@ function createRoom(){if(!needName())return;guard(async()=>{const code=Array.fro
 function joinRoom(c){if(!needName())return;c=(c||"").trim().toUpperCase();guard(async()=>{const s=await S.db.doc("rooms/"+c).get();if(!s.exists){S.err="No room with that code.";return}if((s.data().kicked||[]).includes(S.uid)){S.err="You were removed from that room.";return}S.game=s.data().game||"imp";await enter(c)})}
 async function enter(code){await S.db.doc(`rooms/${code}/players/${S.uid}`).set({name:S.name,joined:Date.now()});ls.set("room",code);sub(code)}
 function sub(code){unsub();S.code=code;S.adv=null;S.claim=null;S.rseen={};S.rinit=false;S.page="home";
- S.unsubs.push(S.db.doc("rooms/"+code).onSnapshot(s=>{S.room=s.exists?s.data():null;kickCheck();shotSync();bhSync();if(S.room){const ph=S.room.phase;if(ph!==S.lastPhase){if(ph==="reveal"){const p=(S.room.pts||{})[S.uid]||0;p?chord(p>=3?[523,659,784,1047]:[523,659]):beep(190,.3,"sawtooth",.05)}if(ph==="result")chord([392,523,659])}S.lastPhase=ph}if(S.room&&S.room.phase==="play")S.show=S.show&&S.lastRound===S.room.round;S.lastRound=S.room&&S.room.round;render()},e=>{S.err="Connection problem.";render()}));
+ S.unsubs.push(S.db.doc("rooms/"+code).onSnapshot(s=>{S.room=s.exists?s.data():null;kickCheck();shotSync();bhSync();lkSync();if(S.room){const ph=S.room.phase;if(ph!==S.lastPhase){if(ph==="reveal"){const p=(S.room.pts||{})[S.uid]||0;p?chord(p>=3?[523,659,784,1047]:[523,659]):beep(190,.3,"sawtooth",.05)}if(ph==="result")chord([392,523,659])}S.lastPhase=ph}if(S.room&&S.room.phase==="play")S.show=S.show&&S.lastRound===S.room.round;S.lastRound=S.room&&S.room.round;render()},e=>{S.err="Connection problem.";render()}));
  S.unsubs.push(S.db.collection(`rooms/${code}/players`).onSnapshot(q=>{S.players=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.joined-b.joined);checkReacts();render()}))}
 function unsub(){S.unsubs.forEach(f=>f());S.unsubs=[]}
 function startRound(){guard(async()=>{if(!S.sel)S.sel=new Set(cats().map(c=>c.name));const cs=cats().filter(c=>S.sel&&S.sel.has(c.name)&&c.words.length);if(!cs.length){S.err="Select a category with words.";return}
