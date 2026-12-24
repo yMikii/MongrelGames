@@ -184,7 +184,7 @@ function render(){
  const fid=a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.type!=="checkbox"?a.id:"",cs=fid?a.selectionStart:0;
  S.pending=false;const el=$("#app");
  if(!S.db){el.innerHTML=`<h1>Mongrel Games</h1><p class="sub">Could not connect to Firebase. Check that your config is pasted in index.html, that Anonymous sign-in is enabled, and that Firestore is created.</p>`;return}
- el.className=S.code&&S.room&&["wave","hang","scat","shot","bh"].includes(S.room.game)&&S.page!=="manage"?"wide":"";el.innerHTML=S.page==="manage"?(S.admin?manage():login()):S.page==="login"?login():S.page==="invite"?invite():S.page==="games"?games():S.code&&S.room?game():home();paintTimers();restoreDrafts(fid,cs);
+ el.className=S.code&&S.room&&["wave","hang","scat","shot","ms2","bh"].includes(S.room.game)&&S.page!=="manage"?"wide":"";el.innerHTML=S.page==="manage"?(S.admin?manage():login()):S.page==="login"?login():S.page==="invite"?invite():S.page==="games"?games():S.code&&S.room?game():home();paintTimers();restoreDrafts(fid,cs);
 }
 document.addEventListener("focusout",e=>{if(e.relatedTarget&&e.relatedTarget.tagName==="BUTTON")return;setTimeout(()=>{if(S.pending)render()},250)});
 
@@ -195,7 +195,7 @@ function games(){return `<h1>Mongrel Games</h1><p class="sub">Join a friend’s 
 <button class="gcard" style="--c:#d6336c" onclick="S.game='imp';S.page='home';S.err='';render()"><span class="ge">🕵️</span><b>Guess the Impostor</b><span class="mute">One player doesn’t know the word. Hint, bluff, vote.</span></button>
 <button class="gcard" style="--c:#1c7ed6" onclick="S.game='wave';S.page='home';S.err='';render()"><span class="ge">🎯</span><b>Wavelength</b><span class="mute">Read your friend’s mind on a dial. Score up to 3 points.</span></button>
 <button class="gcard" style="--c:#f08c00" onclick="S.game='hang';S.page='home';S.err='';render()"><span class="ge">🍔</span><b>Burger Hangman</b><span class="mute">Guess the word before the burger is built.</span></button>
-<button class="gcard" style="--c:#2f9e44" onclick="S.game='scat';S.page='home';S.err='';render()"><span class="ge">🚌</span><b>Scattergories</b><span class="mute">Stop the bus! Fast answers, one random letter.</span></button><button class="gcard" style="--c:#7048e8" onclick="S.game='shot';S.page='home';S.err='';render()"><span class="ge">🔫</span><b>Mongrel Shot</b><span class="mute">Arena shooter. Duels, Mayhem & Battle Royale.</span></button><button class="gcard" style="--c:#e8590c" onclick="S.game='bh';S.page='home';S.err='';render()"><span class="ge">🍔</span><b>Burger Hunt</b><span class="mute">3D prop hunt. Hide as food, or hunt the hiders.</span></button><button class="gcard" style="--c:#0ca678" onclick="S.game='lk';S.page='home';S.err='';render()"><span class="ge">🔗</span><b>Mongrel Link</b><span class="mute">Chain-link word duel.</span></button><p class="mute">More games coming soon.</p>`}
+<button class="gcard" style="--c:#2f9e44" onclick="S.game='scat';S.page='home';S.err='';render()"><span class="ge">🚌</span><b>Scattergories</b><span class="mute">Stop the bus! Fast answers, one random letter.</span></button><button class="gcard" style="--c:#7048e8" onclick="S.game='shot';S.page='home';S.err='';render()"><span class="ge">🔫</span><b>Mongrel Shot</b><span class="mute">Arena shooter. Duels, Mayhem & Battle Royale.</span></button><button class="gcard" style="--c:#0c8599" onclick="S.game='ms2';S.page='home';S.err='';render()"><span class="ge">🧨</span><b>Mongrel Shot 2</b><span class="mute">Side-view pixel shootout. Blow up buildings in 1v1 or 2v2.</span></button><button class="gcard" style="--c:#e8590c" onclick="S.game='bh';S.page='home';S.err='';render()"><span class="ge">🍔</span><b>Burger Hunt</b><span class="mute">3D prop hunt. Hide as food, or hunt the hiders.</span></button><button class="gcard" style="--c:#0ca678" onclick="S.game='lk';S.page='home';S.err='';render()"><span class="ge">🔗</span><b>Mongrel Link</b><span class="mute">Chain-link word duel.</span></button><p class="mute">More games coming soon.</p>`}
 const norm=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
 function guessBox(r){return r.impostor===S.uid&&r.guessOn?`<div class="card"><h2>Think you know the word?</h2><input id="gw" maxlength="40" placeholder="Guess the secret word"><button style="width:100%" onclick="guessWord($('#gw').value)">Submit guess</button><p class="mute">Right = you win. Wrong = the crew wins.</p></div>`:""}
 function setGuess(on){guard(()=>S.db.doc("rooms/"+S.code).update({guessOn:on}))}
@@ -218,7 +218,7 @@ function maybeAdvance(){const r=S.room;if(!r||!S.players.length)return;
  if(r.host!==S.uid)return;
  if(r.game==="wave"){if((r.phase==="setup"||r.phase==="clue")&&r.dl&&Date.now()>r.dl+1500){const k="x"+r.round+"-"+r.dl;if(S.adv!==k){S.adv=k;nextWave()}}if(r.phase==="guess"){const g=S.players.filter(p=>p.id!==r.maker);if(g.length&&(g.every(p=>p.wg&&p.wg.round===r.round)||(r.dl&&Date.now()>r.dl+2500))&&S.adv!=="w"+r.round+"-"+r.dl){S.adv="w"+r.round+"-"+r.dl;revealWave().catch(()=>{S.adv=null})}}return}
  if(r.game==="lk"){lkHost();return}
- if(r.game==="shot")return;
+ if(r.game==="shot"||r.game==="ms2")return;
  if(r.game==="hang"){if(r.phase==="guess"&&r.dl&&Date.now()>r.dl+1500){const k="h"+r.round+"-"+r.dl;if(S.adv!==k){S.adv=k;hangStep(null).catch(()=>{S.adv=null})}}return}
  if(r.game==="scat"){if(r.phase==="play"){const ci=r.ci||0;if(S.players.every(p=>p[sk(r,ci)])||(r.dl&&Date.now()>r.dl+1500)){const k="c"+r.round+"-"+ci;if(S.adv!==k){S.adv=k;scatNext().catch(()=>{S.adv=null})}}}return}
  if(r.phase==="vote"){if(r.dl&&Date.now()>r.dl+1000){const k="v"+r.round;if(S.adv!==k){S.adv=k;S.db.doc("rooms/"+S.code).update({phase:"result",dl:null}).catch(()=>{S.adv=null})}}return}
@@ -295,7 +295,7 @@ function paintTimers(){const now=Date.now();document.querySelectorAll("[data-dl]
 function tick(){paintTimers();const r=S.room;if(!S.db||!r)return;maybeAdvance();
  if(r.game==="wave"&&r.phase==="guess"&&r.dl&&Date.now()>r.dl&&r.maker!==S.uid){const m=S.players.find(p=>p.id===S.uid);if(m&&!(m.wg&&m.wg.round===r.round)&&S.alock!==r.dl){S.alock=r.dl;lockGuess()}}}
 setInterval(tick,500);
-const GN={imp:"Guess the Impostor",wave:"Wavelength",hang:"Burger Hangman",scat:"Scattergories",shot:"Mongrel Shot",bh:"Burger Hunt",lk:"Mongrel Link"};
+const GN={imp:"Guess the Impostor",wave:"Wavelength",hang:"Burger Hangman",scat:"Scattergories",shot:"Mongrel Shot",ms2:"Mongrel Shot 2",bh:"Burger Hunt",lk:"Mongrel Link"};
 const rn=r=>r.round-(r.r0||0),last=r=>rn(r)>=(r.rounds||5);
 const winners=()=>{const m=Math.max(0,...S.players.map(p=>p.score||0)),w=S.players.filter(p=>(p.score||0)===m);return w.map(p=>esc(p.name)).join(" & ")+(w.length>1?" win!":" wins!")};
 const roundsSel=r=>`<label class="chk" style="gap:10px;margin-top:10px">Rounds <select style="width:auto;margin:0" onchange="setRounds(this.value)">${[1,2,3,5,8,10].map(n=>`<option ${n===(r.rounds||5)?"selected":""}>${n}</option>`).join("")}</select></label>`;
@@ -355,7 +355,108 @@ function acceptInvite(){const n=($("#inick").value||"").trim();if(!n){S.err="Ple
 /* ===== Kick ===== */
 const kickLnk=id=>S.room&&S.room.phase==="lobby"&&isHost()&&id!==S.uid?` <a class="lnk" title="Kick" style="cursor:pointer" onclick="kick('${id}')">✕</a>`:"";
 function kick(id){const p=S.players.find(x=>x.id===id);if(!p||!confirm(`Kick ${p.name} from the lobby?`))return;guard(async()=>{await S.db.doc("rooms/"+S.code).update({kicked:firebase.firestore.FieldValue.arrayUnion(id)});await S.db.doc(`rooms/${S.code}/players/${id}`).delete()})}
-function kickCheck(){const r=S.room;if(r&&S.code&&(r.kicked||[]).includes(S.uid)){shotStop();bhStop();unsub();S.code=null;S.room=null;S.players=[];ls.set("room","");S.page="games";S.err="You were removed from the room by the host.";render()}}
+function kickCheck(){const r=S.room;if(r&&S.code&&(r.kicked||[]).includes(S.uid)){shotStop();m2Stop();bhStop();unsub();S.code=null;S.room=null;S.players=[];ls.set("room","");S.page="games";S.err="You were removed from the room by the host.";render()}}
+/* ===== Mongrel Shot 2: side-view destructible arena (cell = 2x2 art pixels) ===== */
+let M2=null;
+const MW=160,MH=90,
+/* hp, damage multiplier, blast radius: this is the gun's power against each material */
+MAT=[null,{c:[70,70,82]},{hp:30,p:1.2,r:4,c:[134,88,54]},{hp:45,p:1,r:3,c:[190,136,72]},{hp:90,p:.7,r:2.5,c:[176,74,62]},{hp:240,p:.35,r:1.5,c:[128,146,164]},{hp:8,p:3,r:6,c:[150,220,235]},{hp:15,p:1.5,r:4,c:[140,122,108]}];
+function m2Map(){const g=M2;g.T=new Uint8Array(MW*MH);g.H=new Float32Array(MW*MH);g.D=[];g.B=[];
+ const box=(x,y,w,h,m)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){g.T[j*MW+i]=m;g.H[j*MW+i]=m>1?MAT[m].hp:0}};
+ box(0,74,MW,14,2);box(0,88,MW,2,1);
+ const house=(x,w,n,wall,floor)=>{for(let f=0;f<n;f++){const y=74-(f+1)*16;box(x,y,w,2,floor);if(f<n-1){const hx=x+(f%2?4:w-13);box(hx,y,9,2,0)}
+   for(const [wx,side] of [[x,0],[x+w-2,1]]){box(wx,y+2,2,14,wall);if(!f){box(wx,62,2,12,0);g.D.push({x:wx,y:62,hp:70,open:false})}else box(wx,y+5,2,7,6)}}};
+ house(22,30,2,4,3);house(66,28,3,5,5);house(108,30,2,3,3);
+ box(56,66,6,8,3);box(98,66,6,8,3);box(73,69,14,2,3);g.dirty=1}
+const m2At=(x,y)=>x<0||x>=MW?1:y<0||y>=MH?0:M2.T[(y|0)*MW+(x|0)];
+const m2Door=(x,y)=>M2.D.findIndex(d=>d.hp>0&&!d.open&&x>=d.x&&x<d.x+2&&y>=d.y&&y<d.y+12);
+const m2Hit=(x,y)=>{for(let j=Math.floor(y);j<y+8;j++)for(let i=Math.floor(x);i<x+4;i++)if(m2At(i,j)||m2Door(i,j)>=0)return true;return false};
+function m2Boom(x,y,m){const g=M2,a=MAT[m];if(!a||m<2)return;const R=Math.ceil(a.r);
+ for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){const X=x+i,Y=y+j,d=Math.hypot(i,j),k=Y*MW+X;if(d>a.r||X<0||X>=MW||Y<0||Y>=MH||g.T[k]<2)continue;
+  g.H[k]-=40*MAT[g.T[k]].p*(1-d/(a.r+2));if(g.H[k]<=0){g.T[k]=0;if(Math.random()<.4)g.fx.push({x:X,y:Y,vx:i*9,vy:j*9-25,t:.6,c:`rgb(${a.c})`})}}
+ /* collapse: anything no longer connected to bedrock becomes falling rubble */
+ const seen=new Uint8Array(MW*MH),q=[];for(let k=88*MW;k<89*MW;k++){seen[k]=1;q.push(k)}
+ while(q.length){const k=q.pop(),X=k%MW;for(const n of [k-MW,k+MW,X>0?k-1:-1,X<MW-1?k+1:-1])if(n>=0&&n<MW*MH&&!seen[n]&&g.T[n]){seen[n]=1;q.push(n)}}
+ for(let k=0;k<MW*MH;k++)if(g.T[k]>1&&!seen[k]){g.T[k]=7;g.H[k]=15}g.dirty=g.send=1}
+function m2Sand(){const g=M2,T=g.T,side=(g.tick++%2)?1:-1;
+ for(let y=MH-3;y>=0;y--)for(let x=0;x<MW;x++){const k=y*MW+x;if(T[k]!==7)continue;
+  for(const dx of [0,side,-side]){const X=x+dx,n=k+MW+dx;if(X>=0&&X<MW&&!T[n]&&m2Door(X,y+1)<0){T[n]=7;g.H[n]=g.H[k];T[k]=0;g.dirty=1;break}}}}
+function m2Game(){const r=S.room,h=isHost(),m=r.m2m||"1v1",need=m==="2v2"?4:2,n=S.players.length;
+ const b=r.phase!=="lobby"?`<div class="card"><p>Match in progress…</p></div>`:`<div class="card"><p>Side-view pixel shooter with destructible buildings. A/D move, W or Space jump, mouse aims, click shoots, Shift or right-click dashes toward the mouse, E opens doors, R reloads. First team to 3 rounds wins. Needs keyboard and mouse.</p>${h?`<label class="chk">Teams <select onchange="shotOpt('m2m',this.value)">${["1v1","2v2"].map(k=>`<option ${k===m?"selected":""}>${k}</option>`).join("")}</select></label><button style="width:100%;margin-top:10px" ${n===need?"":"disabled"} onclick="m2Begin()">Start match</button><p class="mute">${n===need?"Ready!":`${m} needs exactly ${need} players (${n} here).`}</p>`:`<p class="mute">Waiting for the host to start ${m}…</p>`}</div>`;
+ return frame("Mongrel Shot 2",{...r,phase:"lobby"},b,"")}
+function m2Begin(){guard(async()=>{const ids=shuffle(S.players.map(p=>p.id));await S.db.doc("rooms/"+S.code).update({phase:"play",m2:{gid:"s2"+Date.now().toString(36),ids}})})}
+function m2Sync(){const r=S.room;if(!r||r.game!=="ms2")return;if(r.phase==="play"&&r.m2&&r.m2.ids.includes(S.uid)){if(!M2||M2.gid!==r.m2.gid)m2Start(r.m2)}else m2Stop()}
+function m2Start(c){m2Stop();const g=M2={gid:c.gid,ids:c.ids,P:{},keys:{},fx:[],B:[],D:[],mx:160,my:90,tick:0,acc:0,round:0,score:[0,0],msg:"Waiting for players…",t:performance.now(),net:0,snap:0};m2Map();
+ c.ids.forEach((id,i)=>g.P[id]={id,team:i%2,x:(i%2?146:8)+(i>1?(i%2?6:-4):0),y:60,vx:0,vy:0,hp:100,face:i%2?-1:1,a:i%2?Math.PI:0,name:(S.players.find(p=>p.id===id)||{}).name||"?"});
+ g.me=g.P[S.uid];Object.assign(g.me,{ammo:8,cd:0,rl:0,dash:0,dcd:0});
+ const d=g.el=document.createElement("div");d.id="ms2";d.style.cssText="position:fixed;inset:0;z-index:20;background:#141821;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;touch-action:none";
+ d.innerHTML=`<div id="m2-top" style="font-weight:700;text-align:center"></div><canvas width="320" height="180" style="width:min(100vw,160vh);image-rendering:pixelated;cursor:crosshair"></canvas><button onclick="leave()">Leave match</button>`;document.body.appendChild(d);
+ g.cv=d.querySelector("canvas");g.cx=g.cv.getContext("2d");g.cx.imageSmoothingEnabled=false;g.bg=document.createElement("canvas");g.bg.width=320;g.bg.height=180;
+ const aim=e=>{const b=g.cv.getBoundingClientRect();g.mx=(e.clientX-b.left)/b.width*160;g.my=(e.clientY-b.top)/b.height*90};
+ g.cv.onpointermove=aim;g.cv.onpointerdown=e=>{aim(e);if(e.button===2)g.dq=1;else g.fire=1};g.cv.oncontextmenu=e=>e.preventDefault();
+ g.up=e=>{if(e.button!==2)g.fire=0};addEventListener("pointerup",g.up);
+ g.kd=e=>{if(e.target.tagName==="INPUT")return;g.keys[e.code]=1;if(e.code==="Space"||e.code.startsWith("Arrow"))e.preventDefault();if(e.repeat)return;if(e.code.startsWith("Shift"))g.dq=1;if(e.code==="KeyR"&&g.me.ammo<8&&!g.me.rl)g.me.rl=1.2;if(e.code==="KeyE")m2Use()};
+ g.ku=e=>g.keys[e.code]=0;addEventListener("keydown",g.kd);addEventListener("keyup",g.ku);
+ const base=g.base=firebase.database().ref(`net/${S.code}/${g.gid}`);
+ base.child("ev").on("child_added",s=>{if(M2===g)m2Ev(s.val())});
+ base.child("st").on("value",s=>{if(M2!==g)return;const v=s.val()||{};for(const id in v)if(id!==S.uid&&g.P[id])Object.assign(g.P[id],v[id],{here:1})});
+ if(!isHost())base.child("g").on("value",s=>{const v=s.val();if(M2===g&&v){for(let k=0;k<v.length;k++){const m=+v[k];if(g.T[k]!==m){g.T[k]=m;g.H[k]=m>1?MAT[m].hp:0;g.dirty=1}}}});
+ g.me.here=1;g.raf=requestAnimationFrame(m2Loop)}
+function m2Stop(){const g=M2;if(!g)return;M2=null;cancelAnimationFrame(g.raf);removeEventListener("keydown",g.kd);removeEventListener("keyup",g.ku);removeEventListener("pointerup",g.up);
+ try{g.base.child("ev").off();g.base.child("st").off();g.base.child("g").off();if(isHost())g.base.remove()}catch(e){}g.el.remove()}
+const m2Emit=m=>M2.base.child("ev").push(m);
+function m2Use(){const g=M2,p=g.me;if(p.hp<=0)return;g.D.forEach((d,i)=>{if(d.hp>0&&Math.abs(p.x+2-d.x-1)<9&&Math.abs(p.y-d.y-2)<8){
+  if(d.open&&p.x+4>d.x&&p.x<d.x+2)return;m2Emit({t:"door",i,o:!d.open})}})}
+function m2Ev(m){const g=M2;if(m.t==="b")g.B.push({...m,life:3});else if(m.t==="x")g.B=g.B.filter(b=>b.id!==m.id);else if(m.t==="boom")m2Boom(m.x,m.y,m.m);
+ else if(m.t==="door"){g.D[m.i].open=m.o;beep(m.o?300:220,.06,"square",.04)}else if(m.t==="dh")g.D[m.i].hp-=20;
+ else if(m.t==="round"){m2Map();g.round=m.n;g.score=m.s;g.msg="";g.ending=0;g.ids.forEach((id,i)=>{const p=g.P[id];Object.assign(p,{x:(i%2?146:8)+(i>1?(i%2?6:-4):0),y:60,vx:0,vy:0,hp:100})});Object.assign(g.me,{ammo:8,rl:0,dash:0,dcd:0})}
+ else if(m.t==="end")g.msg=`${m.w?"Blue":"Red"} team wins the match!`}
+function m2Host(){const g=M2;if(!isHost()||g.ending)return;const all=g.ids.map(i=>g.P[i]);
+ if(!g.round){if(all.every(p=>p.here)){g.ending=1;m2Emit({t:"round",n:1,s:[0,0]})}return}
+ const alive=[0,1].map(t=>all.some(p=>p.team===t&&p.hp>0&&S.players.some(q=>q.id===p.id)));if(alive[0]&&alive[1])return;g.ending=1;
+ const s=[...g.score];if(alive[0])s[0]++;else if(alive[1])s[1]++;const w=s.findIndex(v=>v>=3);
+ setTimeout(()=>{if(M2!==g)return;if(w<0)m2Emit({t:"round",n:g.round+1,s});else{m2Emit({t:"end",w});setTimeout(()=>{if(M2===g)setPhase("lobby")},4000)}},2000)}
+function m2Move(dt){const g=M2,p=g.me,K=g.keys;if(p.hp<=0||!g.round)return;p.a=Math.atan2(g.my-p.y-3,g.mx-p.x-2);p.face=Math.cos(p.a)<0?-1:1;
+ p.dcd-=dt;p.cd-=dt;if(g.dq){g.dq=0;if(p.dcd<=0){p.dash=.16;p.dcd=1.2;p.da=p.a;beep(700,.08,"triangle",.05)}}
+ if(p.dash>0){p.dash-=dt;p.vx=Math.cos(p.da)*130;p.vy=Math.sin(p.da)*130;if(p.dash<=0){p.vx*=.3;p.vy*=.3}}
+ else{p.vx=((K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0))*35;p.vy=Math.min(110,p.vy+160*dt);if((K.KeyW||K.Space||K.ArrowUp)&&m2Hit(p.x,p.y+.3))p.vy=-62}
+ for(const [ax,v] of [["x",p.vx],["y",p.vy]]){const n=Math.ceil(Math.abs(v*dt)*2)||1,s=v*dt/n;for(let i=0;i<n;i++){const nx=ax==="x"?p.x+s:p.x,ny=ax==="y"?p.y+s:p.y;
+   if(!m2Hit(nx,ny)){p.x=nx;p.y=ny}else if(ax==="x"&&!m2Hit(nx,ny-2)){p.x=nx;p.y-=2}else{if(ax==="y")p.vy=0;break}}}
+ if(m2Hit(p.x,p.y))p.y-=20*dt; /* dig out of rubble */
+ if(p.rl>0){p.rl-=dt;if(p.rl<=0){p.rl=0;p.ammo=8}}
+ if(g.fire&&p.cd<=0&&!p.rl&&p.ammo>0){p.cd=.28;if(!--p.ammo)p.rl=1.2;m2Emit({t:"b",id:S.uid+Date.now(),o:S.uid,x:p.x+2,y:p.y+3,vx:Math.cos(p.a)*150,vy:Math.sin(p.a)*150});shotSfx("fire")}}
+function m2Bullets(dt){const g=M2;g.B=g.B.filter(b=>{b.life-=dt;const n=Math.ceil(Math.hypot(b.vx,b.vy)*dt*2)||1,h=dt/n,o=g.P[b.o];
+ for(let i=0;i<n;i++){b.vy+=35*h;b.x+=b.vx*h;b.y+=b.vy*h;const X=Math.floor(b.x),Y=Math.floor(b.y),d=m2Door(X,Y),m=m2At(X,Y);
+  if(d>=0){if(b.o===S.uid)m2Emit({t:"dh",i:d});return false}
+  if(m){if(b.o===S.uid&&X>=0&&X<MW)m2Emit({t:"boom",x:X,y:Y,m});return false}
+  for(const p of Object.values(g.P))if(p.team!==o.team&&p.hp>0&&b.x>=p.x&&b.x<p.x+4&&b.y>=p.y&&b.y<p.y+8){if(p===g.me){p.hp-=20;shotSfx(p.hp>0?"hit":"death");m2Emit({t:"x",id:b.id})}return false}}
+ return b.life>0})}
+function m2Paint(){const g=M2,c=g.bg.getContext("2d"),im=c.createImageData(320,180);
+ for(let y=0;y<180;y++)for(let x=0;x<320;x++){const m=g.T[(y>>1)*MW+(x>>1)];let col,k=1;
+  if(!m){col=[92+y*.5,160+y*.35,226];if((x*7+(y>>3)*13)%97<9&&y>20&&y<34)col=[235,244,255]}
+  else{col=MAT[m].c;k=.9+((x*13+y*29)%7)/35;
+   if(m===4&&(y%4===0||(x+(y>>2&1)*4)%8===0))k=1.45;if(m===3&&(y%4===0||x%12===0))k=.72;if(m===5&&(x%8<1||y%8<1))k=.7;if(m===6&&(x+y)%9<2)k=1.25;
+   if(m===2&&y>=148&&y<152){col=[88,168,72]}if(g.H[(y>>1)*MW+(x>>1)]<MAT[m]?.hp*.5&&(x^y)%3===0)k=.55}
+  const i=(y*320+x)*4;im.data[i]=col[0]*k;im.data[i+1]=col[1]*k;im.data[i+2]=col[2]*k;im.data[i+3]=255}
+ c.putImageData(im,0,0);g.dirty=0}
+const M2SPR=["..hhhh..",".hhhhhh.",".hssssh.",".ssesse.",".ssssss.","..ssss..",".tttttt.","tttttttt","tttttttt","sttttts.",".bbbbbb.",".pppppp.",".ppp.pp.",".pp..pp.",".pp..pp.",".kk..kk."];
+function m2Draw(){const g=M2,c=g.cx,R=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(Math.round(x),Math.round(y),w,h)};if(g.dirty)m2Paint();c.drawImage(g.bg,0,0);
+ g.D.forEach(d=>{if(d.hp<=0)return;const x=d.x*2,y=d.y*2;if(d.open)R(x+(d.x%2?0:0),y,1,24,"#5a3418");else{R(x,y,4,24,"#7a4a22");R(x+1,y+2,2,20,d.hp<40?"#8a5a30":"#9c6430");R(x+1,y+12,1,2,"#ffd43b")}});
+ Object.values(g.P).forEach(p=>{const x=p.x*2,y=p.y*2,team=p.team?"#3b82f6":"#ef4444";if(p.hp<=0){R(x,y+13,8,3,team);return}
+  const col={h:"#4a2c1a",s:"#f0b98d",e:"#1b1b1b",t:team,b:"#222",p:"#39405a",k:"#15151a"};
+  M2SPR.forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch!==".")R(x+(p.face<0?7-i:i),y+j,1,1,col[ch])}));
+  for(let i=2;i<10;i++)R(x+4+Math.cos(p.a)*i,y+7+Math.sin(p.a)*i,2,2,"#252833");
+  R(x-1,y-4,10,2,"#000");R(x-1,y-4,p.hp/10,2,"#51cf66");c.fillStyle="#fff";c.font="7px monospace";c.textAlign="center";c.fillText(p===g.me?"you":p.name.slice(0,9),x+4,y-6)});
+ g.B.forEach(b=>R(b.x*2-1,b.y*2-1,2,2,"#fff3a0"));g.fx.forEach(f=>R(f.x*2,f.y*2,2,2,f.c));
+ if(g.msg){R(0,70,320,24,"#000a");c.fillStyle="#fff";c.font="10px monospace";c.textAlign="center";c.fillText(g.msg,160,85)}
+ const p=g.me;g.el.querySelector("#m2-top").textContent=`Red ${g.score[0]} : ${g.score[1]} Blue · Round ${g.round} · HP ${Math.max(0,p.hp)} · Ammo ${p.rl?"reloading":p.ammo} · Dash ${p.dcd>0?p.dcd.toFixed(1)+"s":"ready"}`}
+function m2Loop(t){const g=M2;if(!g)return;g.raf=requestAnimationFrame(m2Loop);g.B=g.B||[];const dt=Math.min(.05,Math.max(0,(t-g.t)/1000));g.t=t;
+ g.acc+=dt;while(g.acc>1/30){g.acc-=1/30;m2Sand()}
+ m2Move(dt);m2Bullets(dt);g.fx=g.fx.filter(f=>{f.t-=dt;f.vy+=120*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;return f.t>0});
+ if(t-g.net>60){g.net=t;const p=g.me;g.base.child("st/"+S.uid).set({x:p.x,y:p.y,a:p.a,face:p.face,hp:p.hp})}
+ if(isHost()&&g.send&&t-g.snap>3000){g.snap=t;g.send=0;g.base.child("g").set(g.T.join(""))}
+ m2Host();m2Draw()}
+
 /* ===== Mongrel Shot ===== */
 const SMODES={"1v1":{n:2,teams:2},"2v2":{n:4,teams:2},"1v1v1":{n:3,teams:3},"ffa":{n:10,teams:10}};
 const SPAWNS={"1v1":[[90,500],[910,500]],"2v2":[[90,330],[90,670],[910,330],[910,670]],"1v1v1":[[90,500],[910,250],[910,750]],"ffa":[[90,500],[910,500],[420,60],[580,940],[90,170],[910,830],[90,830],[910,170],[580,60],[420,940]]};
@@ -1335,7 +1436,7 @@ function manage(){const cs=cats();
 ${S.err?`<p class="err">${esc(S.err)}</p>`:""}
 ${cs.map((c,i)=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>${esc(c.name)}</b> <span class="mute">(${c.words.length})</span></span><button class="ghost sm" style="margin:0" onclick="delCat(${i})">🗑 Delete category</button></div><div>${c.words.map((w,j)=>`<span class="pill">${esc(w)}${c.hints[w.toLowerCase()]?` <i style="font-weight:400">— ${esc(c.hints[w.toLowerCase()])}</i>`:""} <a style="cursor:pointer;margin-left:4px" title="${c.hints[w.toLowerCase()]?"Edit":"Add"} hint" onclick="editHint(${i},${j})">💡</a><a style="cursor:pointer;margin-left:4px" title="Delete word" onclick="delWord(${i},${j})">✕</a></span>`).join("")}</div></div>`).join("")}`}
 
-function game(){const g=S.room.game;return g==="wave"?waveGame():g==="hang"?hangGame():g==="scat"?scatGame():g==="shot"?shotGame():g==="bh"?bhGame():g==="lk"?lkGame():impGame()}
+function game(){const g=S.room.game;return g==="wave"?waveGame():g==="hang"?hangGame():g==="scat"?scatGame():g==="shot"?shotGame():g==="ms2"?m2Game():g==="bh"?bhGame():g==="lk"?lkGame():impGame()}
 function impGame(){const r=S.room,h=isHost(),me=r.impostor===S.uid;let b="";
  const head=`<div class="card"><div class="mute" style="text-align:center">Room code — share it with friends</div><div style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap"><div class="code">${esc(S.code)}</div><button class="ghost sm" style="margin:0" onclick="copyLink(this)">🔗 Copy invite link</button></div><div>${S.players.map(p=>`<span class="pill">${p.id===r.host?"👑 ":""}${esc(p.name)}${p.id===S.uid?" (you)":""}${kickLnk(p.id)}</span>`).join("")}</div></div>`;
  if(r.phase==="lobby"){const cs=cats();if(!S.sel)S.sel=new Set(cs.map(c=>c.name));
@@ -1361,14 +1462,14 @@ function createRoom(){if(!needName())return;guard(async()=>{const code=Array.fro
 function joinRoom(c){if(!needName())return;c=(c||"").trim().toUpperCase();guard(async()=>{const s=await S.db.doc("rooms/"+c).get();if(!s.exists){S.err="No room with that code.";return}if((s.data().kicked||[]).includes(S.uid)){S.err="You were removed from that room.";return}S.game=s.data().game||"imp";await enter(c)})}
 async function enter(code){await S.db.doc(`rooms/${code}/players/${S.uid}`).set({name:S.name,joined:Date.now()});ls.set("room",code);sub(code)}
 function sub(code){unsub();S.code=code;S.adv=null;S.claim=null;S.rseen={};S.rinit=false;S.page="home";
- S.unsubs.push(S.db.doc("rooms/"+code).onSnapshot(s=>{S.room=s.exists?s.data():null;kickCheck();shotSync();bhSync();lkSync();if(S.room){const ph=S.room.phase;if(ph!==S.lastPhase){if(ph==="reveal"){const p=(S.room.pts||{})[S.uid]||0;p?chord(p>=3?[523,659,784,1047]:[523,659]):beep(190,.3,"sawtooth",.05)}if(ph==="result")chord([392,523,659])}S.lastPhase=ph}if(S.room&&S.room.phase==="play")S.show=S.show&&S.lastRound===S.room.round;S.lastRound=S.room&&S.room.round;render()},e=>{S.err="Connection problem.";render()}));
+ S.unsubs.push(S.db.doc("rooms/"+code).onSnapshot(s=>{S.room=s.exists?s.data():null;kickCheck();shotSync();m2Sync();bhSync();lkSync();if(S.room){const ph=S.room.phase;if(ph!==S.lastPhase){if(ph==="reveal"){const p=(S.room.pts||{})[S.uid]||0;p?chord(p>=3?[523,659,784,1047]:[523,659]):beep(190,.3,"sawtooth",.05)}if(ph==="result")chord([392,523,659])}S.lastPhase=ph}if(S.room&&S.room.phase==="play")S.show=S.show&&S.lastRound===S.room.round;S.lastRound=S.room&&S.room.round;render()},e=>{S.err="Connection problem.";render()}));
  S.unsubs.push(S.db.collection(`rooms/${code}/players`).onSnapshot(q=>{S.players=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.joined-b.joined);checkReacts();render()}))}
 function unsub(){S.unsubs.forEach(f=>f());S.unsubs=[]}
 function startRound(){guard(async()=>{if(!S.sel)S.sel=new Set(cats().map(c=>c.name));const cs=cats().filter(c=>S.sel&&S.sel.has(c.name)&&c.words.length);if(!cs.length){S.err="Select a category with words.";return}
  const c=pick(cs),w=pick(c.words),ps=S.players;await S.db.doc("rooms/"+S.code).update({phase:"play",guess:null,guessOk:null,round:(S.room.round||0)+1,r0:S.room.phase==="lobby"?(S.room.round||0):(S.room.r0||0),category:c.name,word:w,hint:c.hints[w.toLowerCase()]||null,hintLetter:letterOf(w),impostor:pick(ps).id,hr:1,order:shuffle(ps.map(p=>p.id)),dl:Date.now()+30000});S.show=false})}
 function setPhase(p){guard(()=>S.db.doc("rooms/"+S.code).update({phase:p}))}
 function castVote(t){guard(()=>S.db.doc(`rooms/${S.code}/players/${S.uid}`).update({vote:{round:S.room.round,target:t}}))}
-function leave(){guard(async()=>{shotStop();bhStop();const c=S.code;unsub();S.code=null;S.room=null;S.players=[];ls.set("room","");await S.db.doc(`rooms/${c}/players/${S.uid}`).delete()})}
+function leave(){guard(async()=>{shotStop();m2Stop();bhStop();const c=S.code;unsub();S.code=null;S.room=null;S.players=[];ls.set("room","");await S.db.doc(`rooms/${c}/players/${S.uid}`).delete()})}
 function saveCat(name,words){name=(name||"").trim();const items=(words||"").split(/[,\n]/).map(x=>x.trim()).filter(Boolean).map(x=>{const i=x.indexOf("=");return i>0?{w:x.slice(0,i).trim(),h:x.slice(i+1).trim()}:{w:x,h:""}}).filter(x=>x.w),ws=items.map(x=>x.w);
  if(!name||!ws.length){S.err="Enter a name and at least one word.";render();return}
  guard(async()=>{const ref=S.db.collection("custom").doc(hash(name)),s=await ref.get(),od=s.exists?s.data():{},all=[...(od.words||[])],hints=[...(od.hints||[])];
