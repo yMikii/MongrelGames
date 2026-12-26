@@ -49,6 +49,23 @@ a.lnk{color:var(--mute);cursor:pointer;text-decoration:underline;font-size:14px}
   main{position:relative;z-index:1}
 }
 
+#acct{position:fixed;top:10px;left:10px;z-index:15}
+#acct[hidden]{display:none}
+#acct button{margin:0;width:auto;cursor:pointer}
+#acct .av{display:block;width:42px;height:42px;padding:0;border:0;border-radius:50%;overflow:hidden;background:none;flex:none}
+#acct .av img,#acct .av svg{width:100%;height:100%;display:block;object-fit:cover}
+#acct .arrow{display:none}
+#acct .panel{position:absolute;top:50px;left:0;width:220px;padding:12px;border-radius:12px;background:#1f2229;color:#fff;box-shadow:0 6px 24px #0006;text-align:center;font-size:14px}
+#acct .who{display:flex;align-items:center;gap:8px;margin-bottom:10px;text-align:left;overflow-wrap:anywhere}
+#acct .act{width:100%;padding:8px;border:0;border-radius:8px;background:#fff;color:#1f2229;font-weight:700}
+#acct p{margin:8px 0 0;color:#c5c9d1}
+@media (max-width:600px){
+ body{padding-top:34px}
+ #acct{top:0;left:50%;transform:translateX(-50%)}
+ #acct>.av{display:none}
+ #acct .arrow{display:block;padding:4px 22px;border:0;border-radius:0 0 12px 12px;background:#1f2229;color:#fff}
+ #acct .panel{top:34px;left:50%;transform:translateX(-50%)}
+}
 </style>
 <style>
 body{background:radial-gradient(circle at 8% 0,rgba(214,51,108,.18),transparent 38%),radial-gradient(circle at 100% 25%,rgba(28,126,214,.16),transparent 38%),var(--bg);background-attachment:fixed;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif}
@@ -178,7 +195,7 @@ const isHost=()=>S.room&&S.room.host===S.uid;
 const nameOf=id=>(S.players.find(p=>p.id===id)||{}).name||"Someone";
 
 function render(){
- if(S.db){maybeAdvance();updReact()}
+ if(S.db){maybeAdvance();updReact();updAcct()}
  let a=document.activeElement;if(a&&a.id==="hint"&&S.room){const m=S.players.find(p=>p.id===S.uid);if(m&&m[hk(S.room,S.room.hr||1)]){a.blur();a=null}}if(S.drag){S.pending=true;return}
  if(a&&a.tagName==="SELECT"){S.pending=true;return}
  const fid=a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.type!=="checkbox"?a.id:"",cs=fid?a.selectionStart:0;
@@ -1507,6 +1524,22 @@ function pubList(){if(S.pubErr)return `<p class="err">Could not load public game
  const open=S.pub.filter(r=>Date.now()-r.seen<150000&&r.pc<r.max);if(!open.length)return `<p class="mute">No open public games right now.</p>`;
  return open.map(r=>`<button class="vote ghost" onclick="joinRoom('${esc(r.code)}')"><span>${esc(r.hn||"Someone")}’s game${r.phase!=="lobby"?" (in progress)":""}</span><span>${r.pc|0}/${r.max|0} players</span></button>`).join("")}
 setInterval(()=>{pubPush();if(S.pubG)render()},30000);
+/* ===== accounts ===== */
+function useAccount(u){S.uid=u.uid;S.user=u.isAnonymous===false?u:null;
+ if(S.user&&!S.name){S.name=(u.displayName||"").split(" ")[0].slice(0,16);ls.set("nick",S.name)}}
+function signIn(){if(S.code)return;S.acctErr="";
+ /* the popup has to open straight from the tap or browsers block it */
+ firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(c=>{useAccount(c.user);S.acct=false;render()}).catch(e=>{console.error(e);
+  if(e.code!=="auth/popup-closed-by-user"&&e.code!=="auth/cancelled-popup-request")S.acctErr=e.code==="auth/popup-blocked"?"Your browser blocked the sign-in window.":"Google sign-in failed ("+(e.code||"unknown error")+").";updAcct()})}
+async function signOut(){if(S.code)return;try{await firebase.auth().signOut();useAccount((await firebase.auth().signInAnonymously()).user);S.acct=false;S.admin=false}catch(e){console.error(e);S.acctErr="Could not sign out."}render()}
+const GUEST_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#8b8f98"/><circle cx="12" cy="9.5" r="4" fill="#e9ebee"/><path d="M4.5 20a8 6.5 0 0 1 15 0 12 12 0 0 1-15 0z" fill="#e9ebee"/></svg>';
+function updAcct(){let el=$("#acct");if(!el){el=document.createElement("div");el.id="acct";document.body.appendChild(el);
+  document.addEventListener("click",e=>{if(S.acct&&!e.composedPath().includes(el)){S.acct=false;updAcct()}})}
+ el.hidden=!!(S.code&&S.room&&S.room.phase==="play");
+ const u=S.user,pic=u&&u.photoURL?`<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">`:GUEST_ICON,name=u?esc(u.displayName||u.email||"Signed in"):"Guest";
+ const html=`<button class="av" title="Account" aria-label="Account" onclick="S.acct=!S.acct;updAcct()">${pic}</button><button class="arrow" aria-label="Account menu" onclick="S.acct=!S.acct;updAcct()">${S.acct?"▲":"▼"}</button>
+  ${S.acct?`<div class="panel"><div class="who"><span class="av">${pic}</span><b>${name}</b></div>${S.code?`<p>Leave the room to ${u?"sign out":"sign in"}.</p>`:u?`<button class="act" onclick="signOut()">Sign out</button>`:`<button class="act" onclick="signIn()">Sign in with Google</button><p>You’re playing as a guest.</p>`}${S.acctErr?`<p>${esc(S.acctErr)}</p>`:""}</div>`:""}`;
+ if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html}}
 function createRoom(){if(!needName())return;guard(async()=>{const code=Array.from({length:4},()=>pick("ABCDEFGHJKLMNPQRSTUVWXYZ")).join("");
  await S.db.doc("rooms/"+code).set({host:S.uid,phase:"lobby",round:0,created:Date.now(),game:S.game||"imp"});await enter(code)})}
 function joinRoom(c){if(!needName())return;c=(c||"").trim().toUpperCase();guard(async()=>{const s=await S.db.doc("rooms/"+c).get();if(!s.exists){S.err="No room with that code.";return}if((s.data().kicked||[]).includes(S.uid)){S.err="You were removed from that room.";return}const d=s.data(),max=roomMax(d),col=S.db.collection(`rooms/${c}/players`),had=(await col.get()).docs,member=had.some(x=>x.id===S.uid),full=`That room is full (${max} players max).`;
@@ -1530,7 +1563,9 @@ function saveCat(name,words){name=(name||"").trim();const items=(words||"").spli
   await ref.set({name,words:all,hints,removed:(od.removed||[]).filter(x=>!ws.some(w=>w.toLowerCase()===x.toLowerCase())),hidden:false});S.page="manage"})}
 
 (async()=>{S.name=ls.get("nick");
- try{firebase.initializeApp(FIREBASE_CONFIG);const cred=await firebase.auth().signInAnonymously();S.uid=cred.user.uid;S.db=firebase.firestore()}catch(e){console.error(e);S.db=null}
+ try{firebase.initializeApp(FIREBASE_CONFIG);/* keep a saved Google sign-in; everyone else is a guest */
+  const auth=firebase.auth();let user=await new Promise(res=>{const off=auth.onAuthStateChanged(u=>{off();res(u)})});
+  if(!user)user=(await auth.signInAnonymously()).user;useAccount(user);S.db=firebase.firestore()}catch(e){console.error(e);S.db=null}
  render();if(!S.db)return;
  S.db.collection("custom").onSnapshot(q=>{S.custom=q.docs.map(d=>d.data());render()},()=>{});
  const inv=(new URLSearchParams(location.search).get("room")||"").trim().toUpperCase();
