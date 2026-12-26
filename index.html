@@ -205,7 +205,11 @@ function render(){
 }
 document.addEventListener("focusout",e=>{if(e.relatedTarget&&e.relatedTarget.tagName==="BUTTON")return;setTimeout(()=>{if(S.pending)render()},250)});
 
-function games(){return `<h1>Mongrel Games</h1><p class="sub">Join a friend’s room, or pick a game and start your own.</p>
+function modeTabs(){const b=(k,n)=>`<button class="${(S.tab||"multi")===k?"":"ghost"}" style="flex:1 1 0;min-width:0;margin:0" onclick="S.tab='${k}';S.err='';render()">${n}</button>`;
+ return `<div style="display:flex;gap:10px;margin-bottom:14px">${b("multi","Multiplayer")}${b("solo","Singleplayer")}</div>`}
+function games(){if(S.tab==="solo")return `<h1>Mongrel Games</h1><p class="sub">Play on your own.</p>${modeTabs()}<button class="gcard" style="--c:#2563eb" onclick="crOpen()"><span class="ge">⚡</span><b>Mongrel Circuits</b><span class="mute">Wire up batteries, lights and more in a live electricity sandbox.</span></button>`;
+ return `<h1>Mongrel Games</h1><p class="sub">Join a friend’s room, or pick a game and start your own.</p>
+${modeTabs()}
 <div class="card"><h2>Your nickname</h2><input id="nick" maxlength="16" placeholder="e.g. Sneaky Sam" value="${esc(S.name)}" oninput="S.name=this.value;ls.set('nick',this.value)"></div>
 <div class="card"><h2>Join a room</h2><input id="jc" maxlength="4" placeholder="Room code" style="text-transform:uppercase;letter-spacing:.2em"><button style="width:100%" onclick="joinRoom($('#jc').value)">Join</button></div>${S.err?`<p class="err">${esc(S.err)}</p>`:""}
 <h2>Create a room</h2>
@@ -1509,6 +1513,79 @@ function impGame(){const r=S.room,h=isHost(),me=r.impostor===S.uid;let b="";
 const guard=async f=>{try{S.err="";await f()}catch(e){S.err="Something went wrong: "+(e&&e.message||e.code||"try again");console.error(e)}render()};
 const needName=()=>{S.name=S.name.trim();if(!S.name){S.err="Please enter a nickname first.";render();return false}return true};
 function togCat(n,on){on?S.sel.add(n):S.sel.delete(n);render()}
+/* ===== Mongrel Circuits: single-player circuit sandbox (nodal analysis, backward Euler) ===== */
+let CR=null;
+const CRT={wire:["Wire"],battery:["Battery",9,"V"],ac:["AC source",9,"V peak"],resistor:["Resistor",100,"Ω"],bulb:["Light bulb",30,"Ω"],led:["LED"],diode:["Diode"],capacitor:["Capacitor",10000,"µF"],inductor:["Inductor",1,"H"],switch:["Switch"],button:["Push button"],fuse:["Fuse",1,"A"]};
+/* one time step. every part becomes a conductance g plus a current source j (from a to b) */
+function crStep(parts,dt,t){const id={},nodes=k=>k in id?id[k]:(id[k]=Object.keys(id).length);
+ for(const p of parts){p.na=nodes(p.a.join());p.nb=nodes(p.b.join())}
+ const n=Object.keys(id).length;let V=[];
+ for(let it=0;it<30;it++){const M=Array.from({length:n},(_,i)=>{const r=new Float64Array(n+1);r[i]=1e-9;return r});
+  for(const p of parts){let g=1e-9,j=0;const T=p.type;
+   if(T==="wire")g=1000;else if(T==="switch"||T==="button"){if(p.on)g=1000}
+   else if(T==="resistor")g=1/p.val;else if(T==="bulb"||T==="fuse"){if(!p.dead)g=T==="fuse"?20:1/p.val}
+   else if(T==="battery"||T==="ac"){g=10;j=10*(T==="ac"?p.val*Math.sin(2*Math.PI*t):p.val)} /* 0.1 ohm internal */
+   else if(T==="capacitor"){g=p.val*1e-6/dt;j=-g*(p.v||0)}else if(T==="inductor"){g=dt/p.val;j=p.i||0}
+   else if(p.fwd&&!p.dead){g=.1;j=-g*(T==="led"?2:.7)}
+   p.g=g;p.j=j;M[p.na][p.na]+=g;M[p.nb][p.nb]+=g;M[p.na][p.nb]-=g;M[p.nb][p.na]-=g;M[p.na][n]-=j;M[p.nb][n]+=j}
+  for(let c=0;c<n;c++)for(let r=c+1;r<n;r++){const f=M[r][c]/M[c][c];if(f)for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k]}
+  V=new Array(n);for(let r=n-1;r>=0;r--){let s=M[r][n];for(let k=r+1;k<n;k++)s-=M[r][k]*V[k];V[r]=s/M[r][r]}
+  let changed=false;for(const p of parts)if(p.type==="led"||p.type==="diode"){const on=V[p.na]-V[p.nb]>(p.type==="led"?2:.7);if(on!==!!p.fwd){p.fwd=on;changed=true}}
+  if(!changed)break}
+ /* v is a minus b (for sources: b is +), i flows a to b through the part */
+ for(const p of parts){const d=V[p.na]-V[p.nb];p.v=d;p.i=p.g*d+p.j;
+  const P=Math.abs(p.v*p.i),lim=p.type==="bulb"?P>10:p.type==="led"?p.i>.05:p.type==="fuse"?Math.abs(p.i)>p.val:false;
+  p.heat=lim?(p.heat||0)+dt:0;if(p.heat>(p.type==="fuse"?.02:.15))p.dead=true}}
+function crOpen(){if(CR)return;const el=document.createElement("div");el.id="circuits";
+ el.style.cssText="position:fixed;inset:0;z-index:20;background:#10151c;color:#e6edf3;display:flex;flex-direction:column;font:14px system-ui,sans-serif";
+ const b="margin:0;width:auto;padding:6px 10px;font-size:13px;border:1px solid #3b4654;border-radius:8px;background:#1b222c;color:#e6edf3;cursor:pointer";
+ el.innerHTML=`<div id="cr-bar" style="display:flex;gap:5px;flex-wrap:wrap;padding:6px"><button style="${b}" data-a="back">← Back</button>${[["use","✋ Use"],...Object.entries(CRT).map(([k,v])=>[k,v[0]]),["erase","Erase"]].map(([k,n])=>`<button style="${b}" data-t="${k}">${n}</button>`).join("")}<button style="${b}" data-a="demo">Example</button><button style="${b}" data-a="clear">Clear</button></div>
+ <canvas style="flex:1;min-height:0;width:100%;touch-action:none;cursor:crosshair"></canvas><div id="cr-info" style="padding:8px;min-height:62px;border-top:1px solid #3b4654"></div>`;
+ document.body.appendChild(el);const c=CR={el,cv:el.querySelector("canvas"),info:el.querySelector("#cr-info"),tool:"use",parts:[],t:0,last:performance.now()};
+ el.querySelector("#cr-bar").onclick=e=>{const d=e.target.dataset;if(d.t){c.tool=d.t;crSel(null);crTools()}if(d.a==="back")crClose();if(d.a==="clear"){c.parts=[];crSel(null)}if(d.a==="demo")crDemo()};
+ const pt=e=>{const r=c.cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]},snap=m=>m.map(v=>Math.max(0,Math.round(v/40)));
+ c.cv.onpointerdown=e=>{const m=pt(e);c.cv.setPointerCapture(e.pointerId);
+  if(c.tool==="use"||c.tool==="erase"){const p=crNear(m);if(c.tool==="erase"){c.parts=c.parts.filter(x=>x!==p);crSel(null);return}
+   crSel(p);if(p&&p.type==="switch")p.on=!p.on;if(p&&p.type==="button"){p.on=true;c.held=p}}
+  else c.drag={a:snap(m),b:snap(m)}};
+ c.cv.onpointermove=e=>{if(c.drag)c.drag.b=snap(pt(e))};
+ c.cv.onpointerup=c.cv.onpointercancel=()=>{if(c.held){c.held.on=false;c.held=null}const d=c.drag;c.drag=null;if(d&&d.a.join()!==d.b.join()){const p={type:c.tool,a:d.a,b:d.b,val:CRT[c.tool][1]};c.parts.push(p);crSel(p)}};
+ try{c.parts=JSON.parse(localStorage.getItem("circuit"))||[]}catch(e){}if(!c.parts.length)crDemo();crTools();crSel(null);c.raf=requestAnimationFrame(crLoop)}
+function crSave(){try{localStorage.setItem("circuit",JSON.stringify(CR.parts.map(({type,a,b,val,on,dead})=>({type,a,b,val,on:type==="switch"&&on,dead}))))}catch(e){}}
+function crClose(){crSave();cancelAnimationFrame(CR.raf);CR.el.remove();CR=null}
+function crDemo(){const P=(type,a,b)=>({type,a,b,val:CRT[type][1]});CR.parts=[P("battery",[1,5],[1,2]),P("switch",[1,2],[4,2]),P("bulb",[4,2],[7,2]),P("wire",[7,2],[7,5]),P("wire",[7,5],[1,5])];crSel(null)}
+function crTools(){CR.el.querySelectorAll("[data-t]").forEach(b=>b.style.background=b.dataset.t===CR.tool?"#2563eb":"#1b222c")}
+function crSel(p){const c=CR;c.sel=p;if(!p){c.info.innerHTML=c.tool==="use"?"Tap a part to inspect it. Tap a switch to flip it, hold a push button to press it.":c.tool==="erase"?"Tap a part to delete it.":"Drag from one dot to another to place it. Parts connect where their ends share a dot.";return}
+ const d=CRT[p.type];c.info.innerHTML=`<b>${d[0]}</b> ${d[2]?`<input type="number" min="0" step="any" value="${p.val}" style="width:100px;margin:0 6px;padding:3px"> ${d[2]}`:""} <button data-x="flip">Flip</button> <button data-x="del">Delete</button> ${p.dead?'<button data-x="fix">Replace burnt part</button>':""}<div id="cr-read" style="margin-top:4px"></div>`;
+ c.info.querySelectorAll("button").forEach(b=>{b.style.cssText="margin:0 2px;width:auto;padding:3px 8px";b.onclick=()=>{const x=b.dataset.x;if(x==="del"){c.parts=c.parts.filter(q=>q!==p);return crSel(null)}if(x==="flip")[p.a,p.b]=[p.b,p.a];if(x==="fix"){p.dead=false;p.heat=0;crSel(p)}}});
+ const i=c.info.querySelector("input");if(i)i.oninput=()=>{const v=+i.value;if(v>0){p.val=v;p.dead=false}}}
+function crNear([x,y]){let best=null,bd=18;for(const p of CR.parts){const ax=p.a[0]*40,ay=p.a[1]*40,dx=p.b[0]*40-ax,dy=p.b[1]*40-ay,k=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy))),d=Math.hypot(x-ax-k*dx,y-ay-k*dy);if(d<=bd){bd=d;best=p}}return best}
+const crFmt=(v,u)=>{const a=Math.abs(v);return a<1e-6?"0 "+u:a<1?(v*1000).toPrecision(3)+" m"+u:v.toPrecision(3)+" "+u};
+function crDraw(dt){const c=CR,cv=c.cv,W=cv.clientWidth,H=cv.clientHeight,r=devicePixelRatio||1;if(cv.width!==Math.round(W*r)||cv.height!==Math.round(H*r)){cv.width=Math.round(W*r);cv.height=Math.round(H*r)}
+ const x=cv.getContext("2d");x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,W,H);x.fillStyle="#3b4654";for(let i=0;i<W;i+=40)for(let j=0;j<H;j+=40)x.fillRect(i-1,j-1,2,2);
+ const L=(...q)=>{x.beginPath();x.moveTo(q[0],q[1]);for(let i=2;i<q.length;i+=2)x.lineTo(q[i],q[i+1]);x.stroke()},O=(px,py,rad,fill)=>{x.beginPath();x.arc(px,py,rad,0,7);if(fill){x.fillStyle=fill;x.fill()}x.stroke()};
+ for(const p of c.parts){const ax=p.a[0]*40,ay=p.a[1]*40,len=Math.hypot(p.b[0]*40-ax,p.b[1]*40-ay),h=len/2,T=p.type,col=p===c.sel?"#60a5fa":p.dead?"#ef4444":"#cbd5e1";
+  x.save();x.translate(ax,ay);x.rotate(Math.atan2(p.b[1]*40-ay,p.b[0]*40-ax));x.strokeStyle=col;x.lineWidth=2.5;
+  if(T==="wire")L(0,0,len,0);else{L(0,0,h-14,0);L(h+14,0,len,0);
+   if(T==="resistor")L(h-14,0,h-10,-8,h-3,8,h+3,-8,h+10,8,h+14,0);
+   else if(T==="battery"){L(h-14,0,h-4,0);L(h+4,0,h+14,0);L(h-4,-6,h-4,6);L(h+4,-13,h+4,13)}
+   else if(T==="ac"){O(h,0,14);L(h-8,0,h-4,-6,h+4,6,h+8,0)}
+   else if(T==="capacitor"){L(h-14,0,h-4,0);L(h+4,0,h+14,0);L(h-4,-12,h-4,12);L(h+4,-12,h+4,12)}
+   else if(T==="inductor")for(let k=-10;k<=10;k+=7){x.beginPath();x.arc(h+k,0,4,Math.PI,0);x.stroke()}
+   else if(T==="switch"||T==="button"){O(h-12,0,2);O(h+12,0,2);if(T==="switch")L(h-12,0,h+11,p.on?0:-14);else{const y=p.on?-3:-11;L(h-13,y,h+13,y);L(h,y,h,y-7)}}
+   else if(T==="bulb"){const br=p.dead?0:Math.min(1,Math.abs(p.v*p.i||0)/3);if(br>.01){x.shadowColor="#ffd43b";x.shadowBlur=45*br}O(h,0,14,`rgba(255,212,59,${br})`);x.shadowBlur=0;L(h-9,-9,h+9,9);L(h-9,9,h+9,-9)}
+   else if(T==="fuse"){x.strokeRect(h-14,-7,28,14);if(!p.dead)L(h-14,0,h+14,0)}
+   else{const lit=T==="led"&&!p.dead&&p.i>.001;if(lit){x.shadowColor="#4ade80";x.shadowBlur=Math.min(40,p.i*1500)}x.beginPath();x.moveTo(h-10,-10);x.lineTo(h+8,0);x.lineTo(h-10,10);x.closePath();x.fillStyle=lit?"#4ade80":"#1b222c";x.fill();x.stroke();x.shadowBlur=0;L(h+9,-10,h+9,10);L(h-14,0,h-10,0)}}
+  /* moving dots show conventional current */
+  if(Math.abs(p.i)>1e-4){p.ph=((p.ph||0)+Math.sign(p.i)*Math.min(90,15+Math.abs(p.i)*200)*dt+1600)%16;for(let d=p.ph;d<len;d+=16){x.fillStyle="#facc15";x.fillRect(d-1.5,-1.5,3,3)}}
+  x.fillStyle=col;x.beginPath();x.arc(0,0,3.5,0,7);x.arc(len,0,3.5,0,7);x.fill();
+  if(T==="battery"||T==="ac"){x.font="bold 13px sans-serif";x.fillText(T==="ac"?"~":"+",h+12,-12)}x.restore()}
+ if(c.drag){x.strokeStyle="#60a5fa";x.setLineDash([5,5]);L(c.drag.a[0]*40,c.drag.a[1]*40,c.drag.b[0]*40,c.drag.b[1]*40);x.setLineDash([])}
+ const p=c.sel,o=c.info.querySelector("#cr-read");if(p&&o)o.textContent=`${p.dead?"BURNT OUT · ":""}Voltage ${crFmt(Math.abs(p.v||0),"V")} · Current ${crFmt(Math.abs(p.i||0),"A")} · Power ${crFmt(Math.abs((p.v||0)*(p.i||0)),"W")}`}
+function crLoop(now){const c=CR;if(!c)return;c.raf=requestAnimationFrame(crLoop);const dt=Math.max(0,Math.min(.033,(now-c.last)/1000));c.last=now;
+ const n=Math.ceil(dt/.0005),was=c.parts.filter(p=>p.dead).length;if(c.parts.length)for(let i=0;i<n;i++){c.t+=dt/n;crStep(c.parts,dt/n,c.t)}
+ if(c.parts.filter(p=>p.dead).length!==was)crSel(c.sel);crDraw(dt);if(now-(c.saved||0)>2000){c.saved=now;crSave()}}
+
 /* ===== player limits and public lobbies ===== */
 function roomMax(r){const g=r.game||"imp";if(g==="shot")return r.gm==="br"?20:r.gm==="mayhem"?10:(SMODES[r.mode||"1v1"]||SMODES["1v1"]).n;
  if(g==="ms2")return r.m2m==="2v2"?4:2;if(g==="lk")return LKM[r.lkm||"1v1"]||2;return{imp:12,wave:12,hang:10,scat:12,bh:8}[g]||12}
