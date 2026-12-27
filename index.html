@@ -207,7 +207,7 @@ document.addEventListener("focusout",e=>{if(e.relatedTarget&&e.relatedTarget.tag
 
 function modeTabs(){const b=(k,n)=>`<button class="${(S.tab||"multi")===k?"":"ghost"}" style="flex:1 1 0;min-width:0;margin:0" onclick="S.tab='${k}';S.err='';render()">${n}</button>`;
  return `<div style="display:flex;gap:10px;margin-bottom:14px">${b("multi","Multiplayer")}${b("solo","Singleplayer")}</div>`}
-function games(){if(S.tab==="solo")return `<h1>Mongrel Games</h1><p class="sub">Play on your own.</p>${modeTabs()}<button class="gcard" style="--c:#2563eb" onclick="crOpen()"><span class="ge">⚡</span><b>Mongrel Circuits</b><span class="mute">Wire up batteries, lights and more in a live electricity sandbox.</span></button>`;
+function games(){if(S.tab==="solo")return `<h1>Mongrel Games</h1><p class="sub">Play on your own.</p>${modeTabs()}<button class="gcard" style="--c:#2563eb" onclick="crOpen()"><span class="ge">⚡</span><b>Mongrel Circuits</b><span class="mute">Wire up batteries, lights and more in a live electricity sandbox.</span></button><button class="gcard" style="--c:#e8a33d" onclick="sbOpen()"><span class="ge">⏳</span><b>Sandbox</b><span class="mute">Pour sand, water, lava and more, and watch it all fall.</span></button>`;
  return `<h1>Mongrel Games</h1><p class="sub">Join a friend’s room, or pick a game and start your own.</p>
 ${modeTabs()}
 <div class="card"><h2>Your nickname</h2><input id="nick" maxlength="16" placeholder="e.g. Sneaky Sam" value="${esc(S.name)}" oninput="S.name=this.value;ls.set('nick',this.value)"></div>
@@ -1585,6 +1585,75 @@ function crDraw(dt){const c=CR,cv=c.cv,W=cv.clientWidth,H=cv.clientHeight,r=devi
 function crLoop(now){const c=CR;if(!c)return;c.raf=requestAnimationFrame(crLoop);const dt=Math.max(0,Math.min(.033,(now-c.last)/1000));c.last=now;
  const n=Math.ceil(dt/.0005),was=c.parts.filter(p=>p.dead).length;if(c.parts.length)for(let i=0;i<n;i++){c.t+=dt/n;crStep(c.parts,dt/n,c.t)}
  if(c.parts.filter(p=>p.dead).length!==was)crSel(c.sel);crDraw(dt);if(now-(c.saved||0)>2000){c.saved=now;crSave()}}
+
+/* ===== Sandbox: smooth grain physics (position-based, spatial hash) ===== */
+let SB=null;
+/* radius, weight, friction, colours */
+const SBM={sand:{n:"Sand",r:3.2,w:1.6,f:.35,c:["#f2d183","#e8c170","#d9ae5c"]},dirt:{n:"Dirt",r:3.6,w:1.5,f:.6,c:["#8a5a36","#75492b","#9c6a42"]},stone:{n:"Stone",r:4.8,w:2.6,f:.5,c:["#9aa3ad","#7f8893","#b2bac3"]},brick:{n:"Brick",r:4.8,w:2.2,f:.9,c:["#c4533f","#b14634","#d0634b"]},water:{n:"Water",r:3.4,w:1,f:0,c:["#3ea6ff","#2f93ee","#55b4ff"]},lava:{n:"Lava",r:3.6,w:2,f:.04,c:["#ff6a1f","#ff8a1f","#ff4d14"]}};
+const SBK=Object.keys(SBM),SBW=SBK.indexOf("water"),SBL=SBK.indexOf("lava"),SBS=SBK.indexOf("stone"),SBD=SBK.map(k=>SBM[k]),SBC=10;
+function sbNew(W,H,max){const F=()=>new Float32Array(max);return{W,H,max,n:0,x:F(),y:F(),px:F(),py:F(),m:new Uint8Array(max),s:new Uint8Array(max),next:new Int32Array(max),head:new Int32Array(1)}}
+function sbAdd(g,m,x,y){if(g.n>=g.max)return;const i=g.n++;g.x[i]=g.px[i]=x;g.y[i]=g.py[i]=y;g.m[i]=m;g.s[i]=Math.random()*3|0}
+function sbDel(g,i){const l=--g.n;for(const k of ["x","y","px","py","m","s"])g[k][i]=g[k][l]}
+function sbStep(g){const{x,y,px,py,m,next,W,H}=g,cols=Math.ceil(W/SBC)+1,rows=Math.ceil(H/SBC)+1;if(g.head.length!==cols*rows)g.head=new Int32Array(cols*rows);const head=g.head;
+ for(let i=0;i<g.n;i++){let vx=(x[i]-px[i])*.995,vy=(y[i]-py[i])*.995;const s=Math.hypot(vx,vy);if(s>2.8){vx*=2.8/s;vy*=2.8/s}
+  px[i]=x[i];py[i]=y[i];x[i]+=vx+(m[i]===SBW?(Math.random()-.5)*.06:0);y[i]+=vy+.11}
+ const turned=[],touching=new Uint8Array(g.n);
+ for(let it=0;it<2;it++){head.fill(-1);
+  for(let i=0;i<g.n;i++){const c=Math.max(0,Math.min(cols-1,x[i]/SBC|0)),r=Math.max(0,Math.min(rows-1,y[i]/SBC|0)),k=r*cols+c;next[i]=head[k];head[k]=i}
+  for(let i=0;i<g.n;i++){const a=SBD[m[i]],c=Math.max(0,x[i]/SBC|0),r=Math.max(0,y[i]/SBC|0);
+   for(let gy=r-1;gy<=r+1;gy++)for(let gx=c-1;gx<=c+1;gx++){if(gx<0||gy<0||gx>=cols||gy>=rows)continue;
+    for(let j=head[gy*cols+gx];j>=0;j=next[j]){if(j<=i)continue;const b=SBD[m[j]],dx=x[j]-x[i],dy=y[j]-y[i],min=a.r+b.r,d2=dx*dx+dy*dy;if(d2>=min*min||!d2)continue;
+     touching[i]=touching[j]=1;const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,o=(min-d)*(a.f||b.f?.85:.6),wi=b.w/(a.w+b.w),wj=1-wi;
+     x[i]-=nx*o*wi;y[i]-=ny*o*wi;x[j]+=nx*o*wj;y[j]+=ny*o*wj;
+     /* deep overlaps separate without flinging grains apart */
+     const e=o-.25;if(e>0){px[i]-=nx*e*wi;py[i]-=ny*e*wi;px[j]+=nx*e*wj;py[j]+=ny*e*wj}
+     /* friction cancels sliding between grains so they pile up; liquids have none */
+     const f=Math.min(a.f,b.f);if(f){const lim=o*f*4;const rx=(x[j]-px[j])-(x[i]-px[i]),ry=(y[j]-py[j])-(y[i]-py[i]),u=rx*-ny+ry*nx,t=Math.max(-lim,Math.min(lim,u));x[i]+=-ny*t*wi;y[i]+=nx*t*wi;x[j]-=-ny*t*wj;y[j]-=nx*t*wj}
+     /* heavy things sink through liquids */
+     if(!a.f!==!b.f||m[i]+m[j]===SBW+SBL){const heavy=a.w>b.w?i:j,light=heavy===i?j:i;if(y[heavy]<y[light]){const s=.05;y[heavy]+=s;py[heavy]+=s*.6;y[light]-=s;py[light]-=s*.6}}
+     if((m[i]===SBW&&m[j]===SBL)||(m[i]===SBL&&m[j]===SBW))turned.push(i,j)}}}
+  for(let i=0;i<g.n;i++){const r=SBD[m[i]].r,f=SBD[m[i]].f;if(x[i]<r)x[i]=r;if(x[i]>W-r)x[i]=W-r;if(y[i]<r)y[i]=r;if(y[i]>H-r){y[i]=H-r;px[i]+=(x[i]-px[i])*Math.min(1,f)}}}
+ /* grains that are barely moving lock in place, which is what lets heaps stand */
+ for(let i=0;i<g.n;i++){const f=SBD[m[i]].f;/* rolling resistance for grains resting on others */
+  if(f>.1&&(touching[i]||y[i]>H-6))px[i]+=(x[i]-px[i])*f*.45;if(f>.1&&Math.hypot(x[i]-px[i],y[i]-py[i])<.04+f*.06){x[i]=px[i];y[i]=py[i]}}
+ /* lava meets water: the lava sets into stone and the water boils off */
+ const gone=new Set();for(let k=0;k<turned.length;k+=2){let w=turned[k],l=turned[k+1];if(m[w]===SBL)[w,l]=[l,w];if(m[l]!==SBL||gone.has(w))continue;m[l]=SBS;gone.add(w);if(g.steam&&g.steam.length<60)g.steam.push({x:x[w],y:y[w],t:1})}
+ [...gone].sort((a,b)=>b-a).forEach(i=>sbDel(g,i))}
+function sbSprite(k,c){const r=SBD[k].r,S=Math.ceil(r*2+2),v=document.createElement("canvas"),q=3;v.width=v.height=S*q;const x=v.getContext("2d");x.scale(q,q);const h=S/2,key=SBK[k];
+ let fill=c;if(key!=="water"){fill=x.createRadialGradient(h-r*.35,h-r*.4,r*.1,h,h,r*1.25);fill.addColorStop(0,key==="lava"?"#ffe066":"#fff6");fill.addColorStop(.35,c);fill.addColorStop(1,key==="lava"?"#c92a0a":c)}
+ x.fillStyle=fill;x.beginPath();
+ if(key==="brick")x.rect(h-r,h-r*.82,r*2,r*1.64);else if(key==="stone")for(let i=0;i<7;i++){const a=i/7*6.283,d=r*(1+(i%2)*.14);x[i?"lineTo":"moveTo"](h+Math.cos(a)*d,h+Math.sin(a)*d)}else x.arc(h,h,key==="water"?r*1.25:r*1.08,0,7);
+ x.fill();if(key==="brick"){x.strokeStyle="#0005";x.lineWidth=.8;x.stroke()}return{v,S}}
+function sbOpen(){if(SB)return;const el=document.createElement("div");el.id="sandbox";
+ el.style.cssText="position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:linear-gradient(#0d1224,#1d1b38);color:#eef;font:600 13px system-ui,sans-serif;user-select:none;-webkit-user-select:none";
+ const b="margin:0;width:auto;padding:8px 12px;border-radius:12px;border:1px solid #ffffff22;background:#ffffff10;color:#eef;font:inherit;cursor:pointer;flex:none";
+ el.innerHTML=`<div style="display:flex;gap:8px;align-items:center;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px"><button data-a="back" style="${b}">← Back</button><b style="font-size:16px;flex:1">Sandbox</b><span id="sb-count" style="opacity:.6"></span><button data-a="pause" style="${b}">Pause</button><button data-a="clear" style="${b}">Clear</button></div>
+ <canvas style="flex:1;min-height:0;width:100%;touch-action:none;cursor:crosshair"></canvas>
+ <div style="padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px));background:#0008"><div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:6px">${[...SBK,"erase"].map(k=>`<button data-m="${k}" style="${b};display:flex;align-items:center;gap:7px"><i style="width:16px;height:16px;border-radius:50%;box-shadow:inset -3px -3px 5px #0006;background:${k==="erase"?"#eef":SBM[k].c[0]}"></i>${k==="erase"?"Erase":SBM[k].n}</button>`).join("")}</div><label style="display:flex;gap:10px;align-items:center;margin:0">Brush<input type="range" min="8" max="50" value="18" style="flex:1;margin:0;padding:0"></label></div>`;
+ document.body.appendChild(el);const cv=el.querySelector("canvas"),touch=matchMedia("(pointer:coarse)").matches;
+ const s=SB={el,cv,cx:cv.getContext("2d"),g:sbNew(cv.clientWidth||360,cv.clientHeight||500,touch?1100:2400),tool:"sand",brush:18,pts:new Map(),paused:false,sprites:SBD.map((d,k)=>d.c.map(c=>sbSprite(k,c)))};s.g.steam=[];
+ const mark=()=>el.querySelectorAll("[data-m]").forEach(q=>{const on=q.dataset.m===s.tool;q.style.borderColor=on?"#fff":"#ffffff22";q.style.background=on?"#ffffff33":"#ffffff10"});mark();
+ el.onclick=e=>{const q=e.target.closest("button");if(!q)return;const d=q.dataset;if(d.m){s.tool=d.m;mark()}if(d.a==="back")sbClose();if(d.a==="clear")s.g.n=0;if(d.a==="pause"){s.paused=!s.paused;q.textContent=s.paused?"Play":"Pause"}};
+ el.querySelector("input").oninput=e=>s.brush=+e.target.value;
+ const at=e=>{const r=cv.getBoundingClientRect();s.pts.set(e.pointerId,[e.clientX-r.left,e.clientY-r.top])};
+ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);at(e)};cv.onpointermove=e=>{if(s.pts.has(e.pointerId))at(e)};cv.onpointerup=cv.onpointercancel=e=>s.pts.delete(e.pointerId);cv.oncontextmenu=e=>e.preventDefault();
+ s.raf=requestAnimationFrame(sbLoop);s.last=performance.now();s.acc=0}
+function sbClose(){cancelAnimationFrame(SB.raf);SB.el.remove();SB=null}
+function sbPour(){const s=SB,g=s.g,k=SBK.indexOf(s.tool),R=s.brush;for(const [px,py] of s.pts.values()){
+  if(k<0){for(let i=g.n-1;i>=0;i--)if(Math.hypot(g.x[i]-px,g.y[i]-py)<R)sbDel(g,i);continue}
+  const r=SBD[k].r,count=Math.max(1,Math.round(R*R/(r*r*14)));
+  for(let c=0;c<count;c++){const a=Math.random()*6.283,d=Math.sqrt(Math.random())*R,x=px+Math.cos(a)*d,y=py+Math.sin(a)*d;let free=true;
+   for(let i=0;i<g.n&&free;i++)if(Math.hypot(g.x[i]-x,g.y[i]-y)<r+SBD[g.m[i]].r)free=false;if(free){sbAdd(g,k,x,y);g.py[g.n-1]-=.8}}}}
+function sbLoop(now){const s=SB;if(!s)return;s.raf=requestAnimationFrame(sbLoop);const{cv,cx:c,g}=s,W=cv.clientWidth,H=cv.clientHeight,q=Math.min(2,devicePixelRatio||1);
+ if(cv.width!==Math.round(W*q)||cv.height!==Math.round(H*q)){cv.width=Math.round(W*q);cv.height=Math.round(H*q)}g.W=W;g.H=H;
+ /* fixed time step, so 60 Hz and 120 Hz screens fall at the same speed */
+ s.acc=Math.min(.05,s.acc+(now-s.last)/1000);s.last=now;while(s.acc>=1/120){s.acc-=1/120;if(!s.paused)sbStep(g);if((s.odd=!s.odd))sbPour()}
+ c.setTransform(q,0,0,q,0,0);c.clearRect(0,0,W,H);
+ for(let i=0;i<g.n;i++){const p=s.sprites[g.m[i]][g.s[i]];c.drawImage(p.v,g.x[i]-p.S/2,g.y[i]-p.S/2,p.S,p.S)}
+ c.globalCompositeOperation="lighter";c.fillStyle="#ff550012";c.beginPath();for(let i=0;i<g.n;i++)if(g.m[i]===SBL){c.moveTo(g.x[i]+11,g.y[i]);c.arc(g.x[i],g.y[i],11,0,7)}c.fill();c.globalCompositeOperation="source-over";
+ g.steam=g.steam.filter(p=>{p.t-=.02;p.y-=.8;c.fillStyle=`rgba(230,235,255,${p.t*.25})`;c.beginPath();c.arc(p.x,p.y,4+(1-p.t)*9,0,7);c.fill();return p.t>0});
+ c.strokeStyle="#ffffff55";for(const [x,y] of s.pts.values()){c.beginPath();c.arc(x,y,s.brush,0,7);c.stroke()}
+ s.el.querySelector("#sb-count").textContent=g.n>=g.max?"Full":g.n+" grains"}
 
 /* ===== player limits and public lobbies ===== */
 function roomMax(r){const g=r.game||"imp";if(g==="shot")return r.gm==="br"?20:r.gm==="mayhem"?10:(SMODES[r.mode||"1v1"]||SMODES["1v1"]).n;
