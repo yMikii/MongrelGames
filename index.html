@@ -241,7 +241,8 @@ function maybeAdvance(){const r=S.room;if(!r||!S.players.length)return;
  if(r.game==="lk"){lkHost();return}
  if(r.game==="shot"||r.game==="ms2")return;
  if(r.game==="hang"){if(r.phase==="guess"&&r.dl&&Date.now()>r.dl+1500){const k="h"+r.round+"-"+r.dl;if(S.adv!==k){S.adv=k;hangStep(null).catch(()=>{S.adv=null})}}return}
- if(r.game==="scat"){if(r.phase==="play"){const ci=r.ci||0;if(S.players.every(p=>p[sk(r,ci)])||(r.dl&&Date.now()>r.dl+1500)){const k="c"+r.round+"-"+ci;if(S.adv!==k){S.adv=k;scatNext().catch(()=>{S.adv=null})}}}return}
+ if(r.game==="scat"){if(r.phase==="play"){const ci=r.ci||0;if(S.players.every(p=>p[sk(r,ci)])||(r.dl&&Date.now()>r.dl+1500)){const k="c"+r.round+"-"+ci;if(S.adv!==k){S.adv=k;scatNext().catch(()=>{S.adv=null})}}}
+  if(r.phase==="judge"&&(S.players.every(p=>p.sv&&p.sv.round===r.round&&p.sv.done)||(r.dl&&Date.now()>r.dl+1500))){const k="j"+r.round+"-"+r.dl;if(S.adv!==k){S.adv=k;scatTally().catch(()=>{S.adv=null})}}return}
  if(r.phase==="vote"){if(r.dl&&Date.now()>r.dl+1000){const k="v"+r.round;if(S.adv!==k){S.adv=k;S.db.doc("rooms/"+S.code).update({phase:"result",dl:null}).catch(()=>{S.adv=null})}}return}
  if(r.phase!=="play")return;
  const hr=r.hr||1,ord=(r.order||[]).map(id=>S.players.find(p=>p.id===id)).filter(Boolean);
@@ -347,18 +348,27 @@ function hangStep(c){const r=S.room,g=(r.guessed||"")+(c||""),hit=c&&r.word.incl
  b.update(S.db.doc("rooms/"+S.code),u);return b.commit()}
 /* ---- Scattergories ---- */
 const CATS=["Country","City","Animal","Plant","Name","Thing"],sk=(r,i)=>"s_"+r.round+"_"+i;
+/* a word is thrown out only if more than half of the other players vote it down */
+const scatOut=(r,pid,i)=>{let no=0,all=0;S.players.forEach(q=>{if(q.id===pid)return;const w=q.id===r.host?3:1;all+=w;if(q.sv&&q.sv.round===r.round&&q.sv.v[pid+"_"+i]===false)no+=w});return no*2>all};
+const scatOk=(r,t)=>{const n=norm(t||"");return n&&n[0]===r.letter.toLowerCase()?n:""};
+const myVotes=r=>{if(!S.sv||S.sv.key!==S.code+r.round){const m=(S.players.find(p=>p.id===S.uid)||{}).sv,old=m&&m.round===r.round;S.sv={key:S.code+r.round,round:r.round,v:old?{...m.v}:{},done:!!(old&&m.done)}}return S.sv};
+function scatVote(k,ok){const s=myVotes(S.room);if(k)s.v[k]=ok;else s.done=true;render();guard(()=>S.db.doc(`rooms/${S.code}/players/${S.uid}`).update({sv:{round:s.round,v:s.v,done:s.done}}))}
+function scatJudge(r){const s=myVotes(r),btn=(k,ok,icon)=>`<button class="${(s.v[k]!==false)===ok&&k in s.v?"":"ghost"}" style="width:auto;margin:0 0 0 6px;padding:4px 10px" ${s.done?"disabled":""} onclick="scatVote('${k}',${ok})">${icon}</button>`;
+ return `<div class="card" style="text-align:center"><h2>Vote on the answers</h2><div class="mute">⏱ <b data-dl="${r.dl||0}"></b></div><div class="big imp">${esc(r.letter)}</div><p class="mute">Tap 👎 if a word shouldn’t count. No vote means it counts.</p><p class="mute">The host’s vote counts as 3.</p></div>`+CATS.map((c,i)=>{const rows=S.players.filter(p=>scatOk(r,(p[sk(r,i)]||{}).t)).map(p=>`<div style="display:flex;align-items:center;gap:6px;margin-top:6px"><span style="flex:1;overflow-wrap:anywhere"><b data-noi18n>${esc(p[sk(r,i)].t)}</b> <span class="mute" data-noi18n>${esc(p.name)}</span></span>${p.id===S.uid?"":btn(p.id+"_"+i,true,"👍")+btn(p.id+"_"+i,false,"👎")}</div>`).join("");return rows?`<div class="card"><h2>${c}</h2>${rows}</div>`:""}).join("")+(s.done?`<p class="mute" style="text-align:center">Waiting for the others…</p>`:`<button style="width:100%" onclick="scatVote()">Done voting ✓</button>`)}
+function scatTally(){const r=S.room,{pts}=scatScore(r),b=S.db.batch();b.update(S.db.doc("rooms/"+S.code),{phase:"result",dl:null});S.players.forEach(p=>{if(pts[p.id])b.update(S.db.doc(`rooms/${S.code}/players/${p.id}`),{score:firebase.firestore.FieldValue.increment(pts[p.id])})});return b.commit()}
 function scatScore(r){const L=r.letter.toLowerCase(),pts={},cells={};S.players.forEach(p=>{pts[p.id]=0;cells[p.id]=[]});
- CATS.forEach((_,i)=>{const cnt={},val=t=>{const n=norm(t);return n&&n[0]===L?n:""};S.players.forEach(p=>{const n=val((p[sk(r,i)]||{}).t||"");if(n)cnt[n]=(cnt[n]||0)+1});
-  S.players.forEach(p=>{const t=(p[sk(r,i)]||{}).t||"",n=val(t),pt=n?(cnt[n]>1?5:10):0;pts[p.id]+=pt;cells[p.id].push({t,pt})})});return{pts,cells}}
+ CATS.forEach((_,i)=>{const cnt={},val=t=>{const n=norm(t);return n&&n[0]===L?n:""};S.players.forEach(p=>{const n=scatOut(r,p.id,i)?"":val((p[sk(r,i)]||{}).t||"");if(n)cnt[n]=(cnt[n]||0)+1});
+  S.players.forEach(p=>{const t=(p[sk(r,i)]||{}).t||"",n=scatOut(r,p.id,i)?"":val(t),pt=n?(cnt[n]>1?5:10):0;pts[p.id]+=pt;cells[p.id].push({t,pt})})});return{pts,cells}}
 function scatGame(){const r=S.room,h=isHost(),ph=r.phase,ci=r.ci||0;let b="";
  if(ph==="lobby")b=lobby(r,h,"Every round gets a random letter. Everyone types an answer for each category at the same time — unique answers score 10, shared answers 5. Categories: Country, City, Animal, Plant, Name, Thing.",2);
  else if(ph==="play"){const mine=S.players.find(p=>p.id===S.uid)||{},done=!!mine[sk(r,ci)],dn=S.players.filter(p=>p[sk(r,ci)]).length;
   b=`<div class="card" style="text-align:center"><div class="mute">Category ${ci+1}/6 · ⏱ <b data-dl="${r.dl||0}"></b></div><div class="big" style="margin:4px 0">${CATS[ci]}</div><div class="big imp" style="font-size:56px;margin:0">${r.letter}</div>${done?`<p class="ok"><b>Submitted ✓</b> ${esc(mine[sk(r,ci)].t)||"(empty)"}</p>`:`<input id="sa" maxlength="30" autocomplete="off" placeholder="${CATS[ci]} starting with ${r.letter}"><button style="width:100%" onclick="submitAns()">Done ✓</button>`}<p class="mute">${dn}/${S.players.length} finished — next category when everyone is done</p></div>`}
+ else if(ph==="judge")b=scatJudge(r);
  else{const{cells}=scatScore(r);b=`<div class="card"><h2>Results · letter ${esc(r.letter)}</h2><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th></th>${CATS.map(c=>`<th>${c}</th>`).join("")}<th>Σ</th></tr>${S.players.map(p=>`<tr><td><b>${esc(p.name)}</b></td>${(cells[p.id]||[]).map(c=>`<td style="border-top:1px dashed var(--line);padding:4px;text-align:center">${esc(c.t)||"—"}<br><b class="${c.pt?"ok":"imp"}">${c.pt}</b></td>`).join("")}<td style="text-align:center"><b>${(cells[p.id]||[]).reduce((a,c)=>a+c.pt,0)}</b></td></tr>`).join("")}</table></div><p class="mute">Valid answer starts with the letter: unique = 10, shared = 5.</p>${nextBtns(r,h,"startScat")}</div>`}
  return frame("Scattergories",r,b,skipLnk(r,h))}
-function startScat(){guard(async()=>{const r=S.room,ps=S.players,fl=r.phase==="lobby",nr=(r.round||0)+1,b=S.db.batch();if(fl)ps.forEach(p=>b.update(S.db.doc(`rooms/${S.code}/players/${p.id}`),{score:0}));b.update(S.db.doc("rooms/"+S.code),{phase:"play",round:nr,r0:fl?nr-1:(r.r0||0),letter:pick([..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"]),ci:0,dl:Date.now()+15000});await b.commit()})}
+function startScat(){guard(async()=>{const r=S.room,ps=S.players,fl=r.phase==="lobby",nr=(r.round||0)+1,b=S.db.batch();S.sv=null;ps.forEach(p=>b.update(S.db.doc(`rooms/${S.code}/players/${p.id}`),{sv:null}));if(fl)ps.forEach(p=>b.update(S.db.doc(`rooms/${S.code}/players/${p.id}`),{score:0}));b.update(S.db.doc("rooms/"+S.code),{phase:"play",round:nr,r0:fl?nr-1:(r.r0||0),letter:pick([..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"]),ci:0,dl:Date.now()+15000});await b.commit()})}
 function submitAns(){const t=($("#sa").value||"").trim();guard(()=>S.db.doc(`rooms/${S.code}/players/${S.uid}`).update({[sk(S.room,S.room.ci||0)]:{t}}))}
-function scatNext(){const r=S.room,ci=r.ci||0;if(ci<5)return S.db.doc("rooms/"+S.code).update({ci:ci+1,dl:Date.now()+15000});const{pts}=scatScore(r),b=S.db.batch();b.update(S.db.doc("rooms/"+S.code),{phase:"result",dl:null});S.players.forEach(p=>{if(pts[p.id])b.update(S.db.doc(`rooms/${S.code}/players/${p.id}`),{score:firebase.firestore.FieldValue.increment(pts[p.id])})});return b.commit()}
+function scatNext(){const r=S.room,ci=r.ci||0;return S.db.doc("rooms/"+S.code).update(ci<5?{ci:ci+1,dl:Date.now()+15000}:{phase:"judge",dl:Date.now()+30000})}
 S.drafts={};const dctx=()=>S.room?[S.room.round,S.room.ci,S.room.hr,S.room.phase].join("-"):"";
 document.addEventListener("input",e=>{const t=e.target;if(t.id&&t.type!=="checkbox")S.drafts[t.id+"|"+dctx()]=t.value});
 function restoreDrafts(fid,cs){document.querySelectorAll("#app input[id],#app textarea[id]").forEach(el=>{if(el.type==="checkbox")return;const d=S.drafts[el.id+"|"+dctx()];if(d!=null)el.value=d});if(fid){const e=document.getElementById(fid);if(e){e.focus();try{e.setSelectionRange(cs,cs)}catch(x){}}}}
@@ -1836,6 +1846,34 @@ Arena shooter. Duels, Mayhem & Battle Royale.|Duelos, caos y Battle Royale.|Poje
 Side-view pixel shootout. Blow up buildings in 1v1 or 2v2.|Tiroteo pixelado 1v1 o 2v2.|Pikselowa strzelanina 1v1 lub 2v2.|Pixel-Schießerei 1v1 oder 2v2.
 3D prop hunt. Hide as food, or hunt the hiders.|Escondite 3D disfrazado de comida.|Chowany 3D w przebraniu jedzenia.|3D-Versteckspiel als Essen.
 Chain-link word duel.|Duelo de palabras encadenadas.|Pojedynek na łańcuchy słów.|Wortketten-Duell.
+Scattergories|¡Basta!|Państwa-Miasta|Stadt, Land, Fluss
+Scattergories · Round {0}|¡Basta! · Ronda {0}|Państwa-Miasta · Runda {0}|Stadt, Land, Fluss · Runde {0}
+Wavelength · Round {0}|Wavelength · Ronda {0}|Wavelength · Runda {0}|Wavelength · Runde {0}
+Burger Hangman · Round {0}|Ahorcado burger · Ronda {0}|Burgerowy wisielec · Runda {0}|Burger-Galgenmännchen · Runde {0}
+Country|País|Państwo|Land
+City|Ciudad|Miasto|Stadt
+Animal|Animal|Zwierzę|Tier
+Plant|Planta|Roślina|Pflanze
+Name|Nombre|Imię|Name
+Thing|Cosa|Rzecz|Ding
+English|Inglés|Angielski|Englisch
+Spanish|Español|Hiszpański|Spanisch
+Polish|Polaco|Polski|Polnisch
+German|Alemán|Niemiecki|Deutsch
+{0}’s game|Partida de {0}|Gra gracza {0}|Spiel von {0}
+{0}’s game (in progress)|Partida de {0} (en curso)|Gra gracza {0} (w toku)|Spiel von {0} (läuft)
+Waiting for the host to start… ({0} rounds)|Esperando al anfitrión… ({0} rondas)|Czekanie na gospodarza… (rundy: {0})|Warten auf den Host… ({0} Runden)
+Need at least {0} players.|Se necesitan al menos {0} jugadores.|Potrzeba graczy: co najmniej {0}.|Mindestens {0} Spieler nötig.
+Game mode|Modo de juego|Tryb gry|Spielmodus
+Teams|Equipos|Drużyny|Teams
+Map|Mapa|Mapa|Karte
+Random|Aleatorio|Losowa|Zufällig
+Bots|Bots|Boty|Bots
+Vote on the answers|Votad las respuestas|Zagłosujcie na odpowiedzi|Stimmt über die Antworten ab
+Tap 👎 if a word shouldn’t count. No vote means it counts.|Toca 👎 si una palabra no vale. Sin voto, vale.|Kliknij 👎, jeśli słowo się nie liczy. Brak głosu oznacza, że się liczy.|Tippe 👎, wenn ein Wort nicht zählt. Ohne Stimme zählt es.
+Done voting ✓|He terminado ✓|Zagłosowane ✓|Fertig abgestimmt ✓
+Waiting for the others…|Esperando a los demás…|Czekanie na innych…|Warten auf die anderen…
+The host’s vote counts as 3.|El voto del anfitrión cuenta por 3.|Głos gospodarza liczy się za 3.|Die Stimme des Hosts zählt 3-fach.
 Sand|Arena|Piasek|Sand
 Dirt|Tierra|Ziemia|Erde
 Water|Agua|Woda|Wasser
@@ -1853,6 +1891,15 @@ function m3Edit(cat,words){const old=document.getElementById("m3-edit");if(old)o
  save.onclick=async()=>{save.disabled=true;try{const ref=S.db.collection("custom").doc(hash(cat)),s=await ref.get(),tr=[...((s.exists&&s.data().tr)||[])].filter(t=>!words.includes(t.w));
    d.querySelectorAll("[data-w]").forEach(c=>{const t={w:c.dataset.w};c.querySelectorAll("input").forEach(i=>{if(i.value.trim())t[i.dataset.l]=i.value.trim()});if(t.es||t.pl||t.de)tr.push(t)});
    await ref.set({name:cat,tr},{merge:true});d.remove()}catch(e){console.error(e);save.disabled=false;d.querySelector(".err").textContent="Could not save. Are you signed in with the admin account?"}}}
+const M3L={"Each round one player is":["En cada ronda, un jugador es el <b>creador</b>: recibe un punto secreto en un dial, un tema y dos extremos opuestos. Los demás arrastran la flecha adonde crean que está.","W każdej rundzie jeden gracz jest <b>twórcą</b>: dostaje tajne miejsce na skali, temat i dwa przeciwne końce. Pozostali przesuwają strzałkę tam, gdzie ich zdaniem ono jest.","In jeder Runde ist einer der <b>Geber</b>: Er bekommt eine geheime Stelle auf einer Skala, ein Thema und zwei Gegenpole. Alle anderen ziehen den Zeiger dorthin, wo sie die Stelle vermuten."],
+"One player (the word-setter)":["Un jugador elige en secreto una palabra. Los demás adivinan letras por turnos, 15 segundos cada uno. Cada fallo añade una capa a la hamburguesa: pan, carne, col, queso, tomate y pan. ¡Con seis fallos está lista!","Jeden gracz potajemnie wybiera słowo. Pozostali po kolei zgadują litery, po 15 sekund. Każde pudło dodaje warstwę burgera: dolna bułka, kotlet, kapusta, ser, pomidor, górna bułka. Po sześciu pudłach burger jest gotowy!","Ein Spieler wählt heimlich ein Wort. Die anderen raten reihum Buchstaben, je 15 Sekunden. Jeder Fehler legt eine Schicht auf den Burger: Unterteil, Patty, Kohl, Käse, Tomate, Deckel. Nach sechs Fehlern ist er fertig!"],
+"Every round gets a random":["Cada ronda sale una letra al azar. Todos responden a la vez en cada categoría y después se votan las palabras. Respuesta única: 10 puntos; repetida: 5. Categorías: país, ciudad, animal, planta, nombre y cosa.","W każdej rundzie losowana jest litera. Wszyscy jednocześnie wpisują odpowiedzi w każdej kategorii, a potem głosują. Odpowiedź unikalna: 10 punktów, powtórzona: 5. Kategorie: państwo, miasto, zwierzę, roślina, imię, rzecz.","Jede Runde gibt es einen zufälligen Buchstaben. Alle antworten gleichzeitig in jeder Kategorie, danach wird abgestimmt. Einzigartig: 10 Punkte, doppelt: 5. Kategorien: Land, Stadt, Tier, Pflanze, Name, Ding."],
+"Top-down arena shooter":["Disparos en arena vista desde arriba. WASD para moverte, ratón para apuntar y disparar, R recarga, Espacio esquiva. Elige mejoras entre rondas.","Strzelanka na arenie widzianej z góry. WASD – ruch, mysz – celowanie i strzał, R – przeładowanie, Spacja – unik. Między rundami wybierasz ulepszenia.","Arena-Shooter von oben. WASD zum Bewegen, Maus zum Zielen und Schießen, R lädt nach, Leertaste weicht aus. Zwischen den Runden wählst du Upgrades."],
+"Battle Royale: a 2,000":["Battle Royale: arena de 2000 × 2000 (4 veces el mapa normal), cofres, una tormenta que se cierra, coberturas rompibles y muros construibles. Gana el último en pie.","Battle Royale: arena 2000 × 2000 (4 razy większa niż zwykle), skrzynie, zacieśniająca się burza, niszczalne osłony i budowanie ścian. Wygrywa ostatni żywy.","Battle Royale: 2000 × 2000 große Arena (4× so groß), Truhen, ein enger werdender Sturm, zerstörbare Deckung und baubare Wände. Wer zuletzt steht, gewinnt."],
+"Free-for-all with":["Todos contra todos, de 2 a 10 jugadores. Al morir eliges una mejora y reapareces. Las bajas dan puntos y el anfitrión termina la partida.","Każdy na każdego, 2–10 graczy. Po śmierci wybierasz ulepszenie i wracasz. Za eliminacje są punkty, a mecz kończy gospodarz.","Jeder gegen jeden mit 2–10 Spielern. Nach dem Tod wählst du ein Upgrade und kehrst zurück. Abschüsse geben Punkte, der Host beendet das Match."],
+"Side-view pixel shooter":["Disparos de perfil con edificios destructibles. A/D mueve, W o Espacio salta, el ratón apunta, clic dispara, Mayús o clic derecho esprinta hacia el ratón, E abre puertas, R recarga. Gana quien llegue a 3 rondas. Teclas 1–5: emotes. Requiere teclado y ratón.","Strzelanka z widokiem z boku i niszczalnymi budynkami. A/D – ruch, W lub Spacja – skok, mysz – celowanie, klik – strzał, Shift lub prawy przycisk – zryw w stronę myszy, E – drzwi, R – przeładowanie. Gra do 3 wygranych rund. Klawisze 1–5 – emotki. Wymaga klawiatury i myszy.","Seitenansicht-Shooter mit zerstörbaren Gebäuden. A/D bewegen, W oder Leertaste springen, Maus zielt, Klick schießt, Shift oder Rechtsklick sprintet zur Maus, E öffnet Türen, R lädt nach. Zuerst 3 Runden gewinnt. Tasten 1–5: Emotes. Tastatur und Maus nötig."],
+"A lightweight 3D prop":["Escondite 3D. Los <b>escondidos</b> se disfrazan de uno de 11 bloques y objetos y se camuflan entre iguales en un hotel de bloques con planta baja y azotea. Quieto 3 segundos, encajas en la cuadrícula. La disposición cambia cada ronda. Los <b>buscadores</b> tienen un arma y cada acierto descubre a alguien. Cada cierto tiempo los escondidos <b>silban</b> y los buscadores oyen dónde. Con 5 o más jugadores hay 2 buscadores, que rotan cada ronda.","Trójwymiarowy chowany. <b>Chowający się</b> przebierają się za jeden z 11 bloków i przedmiotów i kryją wśród identycznych w hotelu z klocków z parterem i dachem. Po 3 sekundach bezruchu wskakujesz w siatkę. Układ zmienia się co rundę. <b>Szukający</b> mają broń – trafienie ujawnia ukrytego. Co pewien czas ukryci <b>gwiżdżą</b>, a szukający słyszą skąd. Od 5 graczy jest 2 szukających; zmieniają się co rundę.","3D-Versteckspiel. <b>Verstecker</b> verkleiden sich als einer von 11 Blöcken und Gegenständen und tarnen sich zwischen gleichen in einem Klotz-Hotel mit Erdgeschoss und Dach. Nach 3 Sekunden Stillstand rastest du ins Raster ein. Die Anordnung wechselt jede Runde. <b>Sucher</b> haben eine Waffe – ein Treffer enttarnt. Ab und zu <b>pfeifen</b> die Verstecker, und die Sucher hören woher. Ab 5 Spielern gibt es 2 Sucher, die jede Runde wechseln."],
+"A chain-link word duel":["Duelo de palabras encadenadas. Cada uno crea en secreto una <b>cadena de palabras</b>, como <b>SUN → FLOWER → POT → HOLDER</b>. Los rivales solo ven la <b>primera letra</b>. Por turnos adivináis la cadena asignada, con <b>15 segundos por palabra</b>. Un fallo o quedarse sin tiempo acaba tu turno y revela otra letra. Si alguien completa su cadena, los que van después tienen un turno para empatar.","Pojedynek na łańcuchy słów. Każdy potajemnie układa <b>łańcuch powiązanych słów</b>, np. <b>SUN → FLOWER → POT → HOLDER</b>. Przeciwnicy widzą tylko <b>pierwszą literę</b>. Na zmianę zgadujecie przydzielony łańcuch, <b>15 sekund na słowo</b>. Błąd lub koniec czasu kończy turę i odsłania kolejną literę. Gdy ktoś odgadnie cały łańcuch, kolejni gracze mają turę na wyrównanie.","Wortketten-Duell. Jeder baut heimlich eine <b>Kette verbundener Wörter</b>, etwa <b>SUN → FLOWER → POT → HOLDER</b>. Gegner sehen nur den <b>ersten Buchstaben</b>. Abwechselnd ratet ihr die zugeteilte Kette, <b>15 Sekunden pro Wort</b>. Ein Fehler oder Zeitablauf beendet den Zug und deckt einen weiteren Buchstaben auf. Löst jemand seine Kette, dürfen die Nachfolgenden noch ausgleichen."]};
 function m3T(s){const c=M3C[LANG],k=s.trim();if(!c||!k)return s;let out=M3D.has(k)?M3D.get(k)[c]:null;
  if(out===null)for(const [re,a] of M3P){const m=k.match(re);if(m){out=a[c].replace(/\{(\d)\}/g,(_,i)=>m[+i+1]);break}}
  return out===null?s:s.replace(k,()=>out)}
@@ -1860,7 +1907,8 @@ function m3Apply(n){if(n.parentElement&&n.parentElement.closest("[data-noi18n]")
  if(n.nodeType===3){const p=n.parentNode;if(!p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName))return;if(n.nodeValue!==n._out)n._en=n.nodeValue;
    /* an option without a value uses its text, so pin the English one first */
    if(p.nodeName==="OPTION"&&!p.hasAttribute("value"))p.setAttribute("value",n._en);const v=m3T(n._en);n._out=v;if(n.nodeValue!==v)n.nodeValue=v}
- else if(n.nodeType===1){if(n.placeholder){if(n.placeholder!==n._po)n._pe=n.placeholder;n._po=m3T(n._pe);if(n.placeholder!==n._po)n.placeholder=n._po}n.childNodes.forEach(m3Apply)}}
+ else if(n.nodeType===1){if(n.nodeName==="P"){const k=n._h===undefined&&Object.keys(M3L).find(x=>n.textContent.startsWith(x));if(k){n._h=n.innerHTML;n._k=k}
+   if(n._k){const t=M3C[LANG]?M3L[n._k][M3C[LANG]-1]:n._h;if(n._set!==t){n._set=t;n.innerHTML=t}return}}if(n.placeholder){if(n.placeholder!==n._po)n._pe=n.placeholder;n._po=m3T(n._pe);if(n.placeholder!==n._po)n.placeholder=n._po}n.childNodes.forEach(m3Apply)}}
 /* any spelling counts: every language, with or without accents */
 const m3Fold=s=>String(s).toLowerCase().replace(/ł/g,"l").replace(/ß/g,"ss").normalize("NFD").replace(/[^\p{L}\p{N}]/gu,"");
 const m3Match=(g,w)=>(M3D.get(w)||[w]).some(x=>m3Fold(x)===m3Fold(g));
@@ -1886,7 +1934,7 @@ function pubWatch(g){if(g===S.pubG)return;S.pubG=g;if(S.pubOff)S.pubOff();S.pubO
  S.pubOff=S.db.collection("rooms").where("public","==",true).where("game","==",g).onSnapshot(q=>{S.pub=q.docs.map(d=>({code:d.id,...d.data()}));render()},e=>{console.error(e);S.pubErr=true;render()})}
 function pubList(){if(S.pubErr)return `<p class="err">Could not load public games. Check the Firestore rules allow listing rooms.</p>`;if(!S.pub)return `<p class="mute">Looking for games…</p>`;
  const open=S.pub.filter(r=>Date.now()-r.seen<150000&&r.pc<r.max);if(!open.length)return `<p class="mute">No open public games right now.</p>`;
- return open.map(r=>`<button class="vote ghost" onclick="joinRoom('${esc(r.code)}')"><span>${esc(r.hn||"Someone")}’s game · ${M3N[r.lang]||"English"}${r.phase!=="lobby"?" (in progress)":""}</span><span>${r.pc|0}/${r.max|0} players</span></button>`).join("")}
+ return open.map(r=>{const l=M3N[r.lang]?r.lang:"en";return `<button class="vote ghost" onclick="joinRoom('${esc(r.code)}')"><span>${esc(r.hn||"Someone")}’s game${r.phase!=="lobby"?" (in progress)":""}</span><span style="display:inline-flex;align-items:center;gap:6px">${m3Flag(l)}<span>${{en:"English",es:"Spanish",pl:"Polish",de:"German"}[l]}</span></span><span>${r.pc|0}/${r.max|0} players</span></button>`}).join("")}
 setInterval(()=>{pubPush();if(S.pubG)render()},30000);
 /* ===== accounts ===== */
 function useAccount(u){S.uid=u.uid;S.user=u.isAnonymous===false?u:null;
@@ -1902,7 +1950,7 @@ function updAcct(){let el=$("#acct");if(!el){el=document.createElement("div");el
  el.hidden=!!(S.code&&S.room&&S.room.phase==="play");
  const u=S.user,pic=u&&u.photoURL?`<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">`:GUEST_ICON,name=u?esc(u.displayName||u.email||"Signed in"):"Guest";
  const html=`<button class="av" title="Account" aria-label="Account" onclick="S.acct=!S.acct;updAcct()">${pic}</button><button class="arrow" aria-label="Account menu" onclick="S.acct=!S.acct;updAcct()">${S.acct?"▲":"▼"}</button>
-  ${S.acct?`<div class="panel"><div class="who"><span class="av">${pic}</span><b>${name}</b></div>${S.code?`<p>Leave the room to ${u?"sign out":"sign in"}.</p>`:u?`<button class="act" onclick="signOut()">Sign out</button>`:`<button class="act" onclick="signIn()">Sign in with Google</button><p>You’re playing as a guest.</p>`}${S.acctErr?`<p>${esc(S.acctErr)}</p>`:""}<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:10px">${Object.entries(M3N).map(([k,n])=>`<button class="act" style="width:calc(50% - 2px);${k===LANG?"background:#4ade80":""}" onclick="m3Set('${k}')">${m3Flag(k)} ${n}</button>`).join("")}</div></div>`:""}`;
+  ${S.acct?`<div class="panel"><div class="who"><span class="av">${pic}</span><b>${name}</b></div>${S.code?`<p>Leave the room to ${u?"sign out":"sign in"}.</p>`:u?`<button class="act" onclick="signOut()">Sign out</button>`:`<button class="act" onclick="signIn()">Sign in with Google</button><p>You’re playing as a guest.</p>`}${S.acctErr?`<p>${esc(S.acctErr)}</p>`:""}<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:10px">${Object.entries(M3N).map(([k,n])=>`<button data-noi18n class="act" style="width:calc(50% - 2px);${k===LANG?"background:#4ade80":""}" onclick="m3Set('${k}')">${m3Flag(k)} ${n}</button>`).join("")}</div></div>`:""}`;
  if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html}}
 function createRoom(){if(!needName())return;guard(async()=>{const code=Array.from({length:4},()=>pick("ABCDEFGHJKLMNPQRSTUVWXYZ")).join("");
  await S.db.doc("rooms/"+code).set({host:S.uid,phase:"lobby",round:0,created:Date.now(),game:S.game||"imp"});await enter(code)})}
