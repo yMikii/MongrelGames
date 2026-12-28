@@ -207,7 +207,7 @@ document.addEventListener("focusout",e=>{if(e.relatedTarget&&e.relatedTarget.tag
 
 function modeTabs(){const b=(k,n)=>`<button class="${(S.tab||"multi")===k?"":"ghost"}" style="flex:1 1 0;min-width:0;margin:0" onclick="S.tab='${k}';S.err='';render()">${n}</button>`;
  return `<div style="display:flex;gap:10px;margin-bottom:14px">${b("multi","Multiplayer")}${b("solo","Singleplayer")}</div>`}
-function games(){if(S.tab==="solo")return `<h1>Mongrel Games</h1><p class="sub">Play on your own.</p>${modeTabs()}<button class="gcard" style="--c:#2563eb" onclick="crOpen()"><span class="ge">⚡</span><b>Mongrel Circuits</b><span class="mute">Wire up batteries, lights and more in a live electricity sandbox.</span></button><button class="gcard" style="--c:#e8a33d" onclick="sbOpen()"><span class="ge">⏳</span><b>Sandbox</b><span class="mute">Pour sand, water, lava and more, and watch it all fall.</span></button>`;
+function games(){if(S.tab==="solo")return `<h1>Mongrel Games</h1><p class="sub">Play on your own.</p>${modeTabs()}<button class="gcard" style="--c:#2563eb" onclick="crOpen()"><span class="ge">⚡</span><b>Mongrel Circuits</b><span class="mute">Build live circuits with batteries and lights.</span></button><button class="gcard" style="--c:#e8a33d" onclick="sbOpen()"><span class="ge">⏳</span><b>Sandbox</b><span class="mute">Pour sand, water, lava and more, and watch it all fall.</span></button>`;
  return `<h1>Mongrel Games</h1><p class="sub">Join a friend’s room, or pick a game and start your own.</p>
 ${modeTabs()}
 <div class="card"><h2>Your nickname</h2><input id="nick" maxlength="16" placeholder="e.g. Sneaky Sam" value="${esc(S.name)}" oninput="S.name=this.value;ls.set('nick',this.value)"></div>
@@ -220,7 +220,7 @@ ${modeTabs()}
 const norm=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
 function guessBox(r){return r.impostor===S.uid&&r.guessOn?`<div class="card"><h2>Think you know the word?</h2><input id="gw" maxlength="40" placeholder="Guess the secret word"><button style="width:100%" onclick="guessWord($('#gw').value)">Submit guess</button><p class="mute">Right = you win. Wrong = the crew wins.</p></div>`:""}
 function setGuess(on){guard(()=>S.db.doc("rooms/"+S.code).update({guessOn:on}))}
-function guessWord(g){g=(g||"").trim();if(!g)return;guard(()=>S.db.doc("rooms/"+S.code).update({phase:"result",guess:g,guessOk:norm(g)===norm(S.room.word)}))}
+function guessWord(g){g=(g||"").trim();if(!g)return;guard(()=>S.db.doc("rooms/"+S.code).update({phase:"result",guess:g,guessOk:m3Match(g,S.room.word)}))}
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const hk=(r,k)=>"h_"+r.round+"_"+k;
 function hintsUI(r){
@@ -363,10 +363,10 @@ S.drafts={};const dctx=()=>S.room?[S.room.round,S.room.ci,S.room.hr,S.room.phase
 document.addEventListener("input",e=>{const t=e.target;if(t.id&&t.type!=="checkbox")S.drafts[t.id+"|"+dctx()]=t.value});
 function restoreDrafts(fid,cs){document.querySelectorAll("#app input[id],#app textarea[id]").forEach(el=>{if(el.type==="checkbox")return;const d=S.drafts[el.id+"|"+dctx()];if(d!=null)el.value=d});if(fid){const e=document.getElementById(fid);if(e){e.focus();try{e.setSelectionRange(cs,cs)}catch(x){}}}}
 function setHintOn(on){guard(()=>S.db.doc("rooms/"+S.code).update({hintOn:on}))}
-function delWord(i,j){const c=cats()[i];if(!c)return;const w=c.words[j];if(!confirm(`Delete “${w}” from ${c.name}?`))return;guard(async()=>{const ref=S.db.collection("custom").doc(hash(c.name)),s=await ref.get(),d=s.exists?s.data():{},rm=[...(d.removed||[])];if(!rm.some(x=>x.toLowerCase()===w.toLowerCase()))rm.push(w);await ref.set({name:c.name,words:(d.words||[]).filter(x=>x.toLowerCase()!==w.toLowerCase()),removed:rm,hints:(d.hints||[]).filter(y=>y.w.toLowerCase()!==w.toLowerCase()),hidden:false})})}
+function delWord(i,j){const c=cats()[i];if(!c)return;const w=c.words[j];if(!confirm(`Delete “${w}” from ${c.name}?`))return;guard(async()=>{const ref=S.db.collection("custom").doc(hash(c.name)),s=await ref.get(),d=s.exists?s.data():{},rm=[...(d.removed||[])];if(!rm.some(x=>x.toLowerCase()===w.toLowerCase()))rm.push(w);await ref.set({name:c.name,words:(d.words||[]).filter(x=>x.toLowerCase()!==w.toLowerCase()),removed:rm,hints:(d.hints||[]).filter(y=>y.w.toLowerCase()!==w.toLowerCase()),hidden:false},{merge:true})})}
 function delCat(i){const c=cats()[i];if(!c||!confirm(`Delete the category “${c.name}” and all its words?`))return;const b=BUILT.find(x=>x.name.toLowerCase()===c.name.toLowerCase());guard(()=>S.db.collection("custom").doc(hash(c.name)).set({name:c.name,words:[],removed:b?b.words:[],hints:[],hidden:true}))}
 const letterOf=w=>{const L=[...w].filter(x=>/\p{L}/u.test(x));return L.length?pick(L).toUpperCase():""};
-function editHint(i,j){const c=cats()[i];if(!c)return;const w=c.words[j],h=prompt(`Hint for “${w}” (leave empty to remove it):`,c.hints[w.toLowerCase()]||"");if(h===null)return;guard(async()=>{const ref=S.db.collection("custom").doc(hash(c.name)),s=await ref.get(),d=s.exists?s.data():{},hs=(d.hints||[]).filter(y=>y.w.toLowerCase()!==w.toLowerCase());if(h.trim())hs.push({w,h:h.trim()});await ref.set({name:c.name,words:d.words||[],hints:hs,removed:d.removed||[],hidden:false})})}
+function editHint(i,j){const c=cats()[i];if(!c)return;const w=c.words[j],h=prompt(`Hint for “${w}” (leave empty to remove it):`,c.hints[w.toLowerCase()]||"");if(h===null)return;guard(async()=>{const ref=S.db.collection("custom").doc(hash(c.name)),s=await ref.get(),d=s.exists?s.data():{},hs=(d.hints||[]).filter(y=>y.w.toLowerCase()!==w.toLowerCase());if(h.trim())hs.push({w,h:h.trim()});await ref.set({name:c.name,words:d.words||[],hints:hs,removed:d.removed||[],hidden:false},{merge:true})})}
 const ENTER={hint:()=>sendHint($("#hint").value),sa:()=>submitAns(),gw:()=>guessWord($("#gw").value),hw:()=>submitWord(),wc:()=>sendClue(),wr:()=>startGuess(),pw:()=>unlock(),jc:()=>joinRoom($("#jc").value),inick:()=>acceptInvite()};
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing&&e.target.tagName==="INPUT"&&ENTER[e.target.id]){e.preventDefault();ENTER[e.target.id]()}});
 function copyLink(b){const u=location.href.split("?")[0].split("#")[0]+"?room="+S.code,ok=()=>{b.textContent="✓ Copied!";setTimeout(()=>{b.textContent="🔗 Copy invite link"},1500)},fb=()=>{const t=document.createElement("textarea");t.value=u;document.body.appendChild(t);t.select();try{document.execCommand("copy");ok()}catch(e){prompt("Copy this link:",u)}t.remove()};
@@ -1490,7 +1490,7 @@ function manage(){const cs=cats();
 <div class="card"><h2>New category</h2><input id="nc" placeholder="Category name"><textarea id="nw" rows="3" placeholder="Words, separated by commas (optional hint: word=hint)"></textarea><button style="width:100%" onclick="saveCat($('#nc').value,$('#nw').value)">Save category</button></div>
 <div class="card"><h2>Add words to a category</h2><select id="ec">${cs.map(c=>`<option>${esc(c.name)}</option>`).join("")}</select><textarea id="ew" rows="2" placeholder="New words, separated by commas (optional hint: word=hint)"></textarea><button style="width:100%" onclick="saveCat($('#ec').value,$('#ew').value)">Add words</button></div>
 ${S.err?`<p class="err">${esc(S.err)}</p>`:""}
-${cs.map((c,i)=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>${esc(c.name)}</b> <span class="mute">(${c.words.length})</span></span><button class="ghost sm" style="margin:0" onclick="delCat(${i})">🗑 Delete category</button></div><div>${c.words.map((w,j)=>`<span class="pill">${esc(w)}${c.hints[w.toLowerCase()]?` <i style="font-weight:400">— ${esc(c.hints[w.toLowerCase()])}</i>`:""} <a style="cursor:pointer;margin-left:4px" title="${c.hints[w.toLowerCase()]?"Edit":"Add"} hint" onclick="editHint(${i},${j})">💡</a><a style="cursor:pointer;margin-left:4px" title="Delete word" onclick="delWord(${i},${j})">✕</a></span>`).join("")}</div></div>`).join("")}`}
+${cs.map((c,i)=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>${esc(c.name)}</b> <span class="mute">(${c.words.length})</span></span><button class="ghost sm" style="margin:0" onclick="m3Edit(cats()[${i}].name,[cats()[${i}].name,...cats()[${i}].words])">🌍 Translate</button><button class="ghost sm" style="margin:0" onclick="delCat(${i})">🗑 Delete category</button></div><div>${c.words.map((w,j)=>`<span class="pill">${esc(w)}${c.hints[w.toLowerCase()]?` <i style="font-weight:400">— ${esc(c.hints[w.toLowerCase()])}</i>`:""} <a style="cursor:pointer;margin-left:4px" title="${c.hints[w.toLowerCase()]?"Edit":"Add"} hint" onclick="editHint(${i},${j})">💡</a><a style="cursor:pointer;margin-left:4px" title="Delete word" onclick="delWord(${i},${j})">✕</a><a style="cursor:pointer;margin-left:4px" title="Translate word" onclick="m3Edit(cats()[${i}].name,[cats()[${i}].words[${j}]])">🌍</a></span>`).join("")}</div></div>`).join("")}`}
 
 function game(){const g=S.room.game;return g==="wave"?waveGame():g==="hang"?hangGame():g==="scat"?scatGame():g==="shot"?shotGame():g==="ms2"?m2Game():g==="bh"?bhGame():g==="lk"?lkGame():impGame()}
 function impGame(){const r=S.room,h=isHost(),me=r.impostor===S.uid;let b="";
@@ -1498,7 +1498,7 @@ function impGame(){const r=S.room,h=isHost(),me=r.impostor===S.uid;let b="";
  if(r.phase==="lobby"){const cs=cats();if(!S.sel)S.sel=new Set(cs.map(c=>c.name));
   b=h?`<div class="card"><h2>Categories in play</h2>${cs.map(c=>`<label class="chk"><input type="checkbox" ${S.sel.has(c.name)?"checked":""} onchange="togCat(${JSON.stringify(c.name).replace(/"/g,"&quot;")},this.checked)"> ${esc(c.name)} <span class="mute">(${c.words.length})</span></label>`).join("")}${roundsSel(r)}<label class="chk" style="margin-top:10px"><input type="checkbox" ${r.guessOn?"checked":""} onchange="setGuess(this.checked)"> Impostor can win by guessing the word</label><label class="chk" style="margin-top:6px"><input type="checkbox" ${r.hintOn?"checked":""} onchange="setHintOn(this.checked)"> Impostor gets a hint when they speak first</label><button style="width:100%;margin-top:10px" ${S.players.length<3||!S.sel.size?"disabled":""} onclick="startRound()">Start round</button>${S.players.length<3?`<p class="mute">Need at least 3 players.</p>`:""}</div>`:`<p class="sub" style="text-align:center">Waiting for the host to start…${r.guessOn?"<br>The impostor may guess the word to win.":""}</p>`}
  else if(r.phase==="play"){b=`<div class="card" style="text-align:center"><div class="mute">Round ${rn(r)}/${r.rounds||5} · Category</div><div class="big">${esc(r.category)}</div>
-  ${S.show?(me?`<div class="big imp">You are the IMPOSTOR</div><p class="mute">Blend in — you don’t know the word.</p>${r.hintOn&&(r.hr||1)===1&&(r.order||[])[0]===S.uid?`<p class="ok"><b>Hint:</b> ${r.hint?esc(r.hint):`the word contains the letter “${esc(r.hintLetter||"?")}”`}</p>`:""}`:`<div class="mute">The secret word is</div><div class="big ok">${esc(r.word)}</div>`):""}
+  ${S.show?(me?`<div class="big imp">You are the IMPOSTOR</div><p class="mute">Blend in — you don’t know the word.</p>${r.hintOn&&(r.hr||1)===1&&(r.order||[])[0]===S.uid?`<p class="ok"><b>Hint:</b> ${r.hint?esc(r.hint):`the word contains the letter “${esc(m3Letter(r))}”`}</p>`:""}`:`<div class="mute">The secret word is</div><div class="big ok">${esc(r.word)}</div>`):""}
   <button class="ghost" onclick="S.show=!S.show;render()">${S.show?"Hide my role":"Tap to see my role"}</button></div>
   ${guessBox(r)}${hintsUI(r)}`}
  else if(r.phase==="vote"){const mine=(S.players.find(p=>p.id===S.uid)||{}).vote,voted=S.players.filter(p=>p.vote&&p.vote.round===r.round).length;
@@ -1658,20 +1658,235 @@ function sbLoop(now){const s=SB;if(!s)return;s.raf=requestAnimationFrame(sbLoop)
  /* fixed 60 steps a second; a slow device slows down instead of spiralling */
  s.acc=Math.min(.05,s.acc+(now-s.last)/1000);s.last=now;while(s.acc>=1/60){s.acc-=1/60;sbPour();if(!s.paused)sbTick(s.g)}sbDraw()}
 
+/* ===== languages: page text is swapped on screen; the game data stays English ===== */
+const M3N={en:"English",es:"Español",pl:"Polski",de:"Deutsch"},M3W=`Animals|Animales|Zwierzęta|Tiere
+Food|Comida|Jedzenie|Essen
+Countries|Países|Kraje|Länder
+Jobs|Profesiones|Zawody|Berufe
+Places|Lugares|Miejsca|Orte
+Things at home|Cosas de casa|Rzeczy w domu|Dinge im Haus
+Lion|León|Lew|Löwe
+Penguin|Pingüino|Pingwin|Pinguin
+Dolphin|Delfín|Delfin|Delfin
+Giraffe|Jirafa|Żyrafa|Giraffe
+Octopus|Pulpo|Ośmiornica|Oktopus
+Kangaroo|Canguro|Kangur|Känguru
+Owl|Búho|Sowa|Eule
+Elephant|Elefante|Słoń|Elefant
+Fox|Zorro|Lis|Fuchs
+Turtle|Tortuga|Żółw|Schildkröte
+Bat|Murciélago|Nietoperz|Fledermaus
+Camel|Camello|Wielbłąd|Kamel
+Pizza|Pizza|Pizza|Pizza
+Sushi|Sushi|Sushi|Sushi
+Tacos|Tacos|Tacos|Tacos
+Pancakes|Tortitas|Naleśniki|Pfannkuchen
+Ice cream|Helado|Lody|Eis
+Burger|Hamburguesa|Burger|Burger
+Pierogi|Pierogi|Pierogi|Piroggen
+Lasagna|Lasaña|Lazania|Lasagne
+Salad|Ensalada|Sałatka|Salat
+Popcorn|Palomitas|Popcorn|Popcorn
+Soup|Sopa|Zupa|Suppe
+Croissant|Cruasán|Rogalik|Croissant
+Poland|Polonia|Polska|Polen
+Japan|Japón|Japonia|Japan
+Brazil|Brasil|Brazylia|Brasilien
+Egypt|Egipto|Egipt|Ägypten
+Canada|Canadá|Kanada|Kanada
+Italy|Italia|Włochy|Italien
+Australia|Australia|Australia|Australien
+Norway|Noruega|Norwegia|Norwegen
+India|India|Indie|Indien
+Mexico|México|Meksyk|Mexiko
+Iceland|Islandia|Islandia|Island
+Greece|Grecia|Grecja|Griechenland
+Pilot|Piloto|Pilot|Pilot
+Teacher|Profesor|Nauczyciel|Lehrer
+Chef|Cocinero|Kucharz|Koch
+Doctor|Médico|Lekarz|Arzt
+Firefighter|Bombero|Strażak|Feuerwehrmann
+Plumber|Fontanero|Hydraulik|Klempner
+Farmer|Granjero|Rolnik|Bauer
+Programmer|Programador|Programista|Programmierer
+Barber|Barbero|Fryzjer|Friseur
+Detective|Detective|Detektyw|Detektiv
+Dentist|Dentista|Dentysta|Zahnarzt
+Astronaut|Astronauta|Astronauta|Astronaut
+Beach|Playa|Plaża|Strand
+Library|Biblioteca|Biblioteka|Bibliothek
+Airport|Aeropuerto|Lotnisko|Flughafen
+Hospital|Hospital|Szpital|Krankenhaus
+Cinema|Cine|Kino|Kino
+Zoo|Zoológico|Zoo|Zoo
+Gym|Gimnasio|Siłownia|Fitnessstudio
+Castle|Castillo|Zamek|Schloss
+Supermarket|Supermercado|Supermarket|Supermarkt
+Museum|Museo|Muzeum|Museum
+Mountain|Montaña|Góra|Berg
+Casino|Casino|Kasyno|Casino
+Fridge|Nevera|Lodówka|Kühlschrank
+Sofa|Sofá|Kanapa|Sofa
+Toaster|Tostadora|Toster|Toaster
+Mirror|Espejo|Lustro|Spiegel
+Curtains|Cortinas|Zasłony|Vorhänge
+Vacuum|Aspiradora|Odkurzacz|Staubsauger
+Bathtub|Bañera|Wanna|Badewanne
+Candle|Vela|Świeca|Kerze
+Remote|Mando|Pilot|Fernbedienung
+Pillow|Almohada|Poduszka|Kissen
+Kettle|Hervidor|Czajnik|Wasserkocher
+Ladder|Escalera|Drabina|Leiter`,M3U=`Multiplayer|Multijugador|Wieloosobowa|Mehrspieler
+Singleplayer|Un jugador|Jednoosobowa|Einzelspieler
+Play on your own.|Juega a solas.|Graj samemu.|Spiele allein.
+Join a friend’s room, or pick a game and start your own.|Únete a la sala de un amigo o crea la tuya.|Dołącz do znajomego lub załóż własny pokój.|Tritt einem Raum bei oder eröffne deinen eigenen.
+Your nickname|Tu apodo|Twój pseudonim|Dein Spitzname
+Join a room|Unirse a una sala|Dołącz do pokoju|Raum beitreten
+Room code|Código de sala|Kod pokoju|Raumcode
+Join|Entrar|Dołącz|Beitreten
+Join room|Entrar en la sala|Dołącz do pokoju|Raum beitreten
+Create a room|Crear una sala|Stwórz pokój|Raum erstellen
+Create private room|Crear sala privada|Stwórz prywatny pokój|Privaten Raum erstellen
+all games|todos los juegos|wszystkie gry|alle Spiele
+Public games|Partidas públicas|Publiczne gry|Öffentliche Spiele
+Looking for games…|Buscando partidas…|Szukanie gier…|Suche Spiele…
+No open public games right now.|No hay partidas públicas abiertas.|Brak otwartych gier publicznych.|Keine offenen öffentlichen Spiele.
+{0}’s game · {1}|Partida de {0} · {1}|Gra gracza {0} · {1}|Spiel von {0} · {1}
+{0}’s game · {1} (in progress)|Partida de {0} · {1} (en curso)|Gra gracza {0} · {1} (w toku)|Spiel von {0} · {1} (läuft)
+{0}/{1} players|{0}/{1} jugadores|{0}/{1} graczy|{0}/{1} Spieler
+Players: {0}/{1} · Public|Jugadores: {0}/{1} · Pública|Gracze: {0}/{1} · Publiczny|Spieler: {0}/{1} · Öffentlich
+Players: {0}/{1} · Private|Jugadores: {0}/{1} · Privada|Gracze: {0}/{1} · Prywatny|Spieler: {0}/{1} · Privat
+Make public|Hacer pública|Upublicznij|Öffentlich machen
+Make private|Hacer privada|Ustaw jako prywatny|Privat machen
+Room code — share it with friends|Código de sala: compártelo|Kod pokoju – udostępnij go znajomym|Raumcode – teile ihn mit Freunden
+🔗 Copy invite link|🔗 Copiar invitación|🔗 Kopiuj zaproszenie|🔗 Einladung kopieren
+Leave room|Salir de la sala|Opuść pokój|Raum verlassen
+Leave|Salir|Wyjdź|Verlassen
+← Back|← Atrás|← Wstecz|← Zurück
+{0} (you)|{0} (tú)|{0} (ty)|{0} (du)
+You’ve been invited to join room|Te han invitado a la sala|Zaproszono cię do pokoju|Du wurdest eingeladen in den Raum
+Pick a nickname|Elige un apodo|Wybierz pseudonim|Wähle einen Spitznamen
+Please enter a nickname first.|Primero escribe un apodo.|Najpierw wpisz pseudonim.|Gib zuerst einen Spitznamen ein.
+No room with that code.|No existe una sala con ese código.|Nie ma pokoju o tym kodzie.|Kein Raum mit diesem Code.
+Guest|Invitado|Gość|Gast
+Sign in with Google|Iniciar sesión con Google|Zaloguj przez Google|Mit Google anmelden
+Sign out|Cerrar sesión|Wyloguj|Abmelden
+You’re playing as a guest.|Juegas como invitado.|Grasz jako gość.|Du spielst als Gast.
+Guess the Impostor|Adivina el impostor|Znajdź oszusta|Errate den Hochstapler
+One player doesn’t know the word. Hint, bluff, vote.|Uno no sabe la palabra. Pistas y voto.|Ktoś nie zna słowa. Blefuj i głosuj.|Einer kennt das Wort nicht. Blufft und wählt.
+Read your friend’s mind on a dial. Score up to 3 points.|Lee la mente de tu amigo en un dial.|Czytaj w myślach na skali.|Lies Gedanken auf einer Skala.
+Burger Hangman|Ahorcado burger|Burgerowy wisielec|Burger-Galgenmännchen
+Guess the word before the burger is built.|Adivina antes de la hamburguesa.|Zgadnij, zanim powstanie burger.|Rate, bevor der Burger fertig ist.
+Stop the bus! Fast answers, one random letter.|¡Basta! Respuestas rápidas, una letra.|Szybkie odpowiedzi na jedną literę.|Schnelle Antworten, ein Buchstabe.
+Pour sand, water, lava and more, and watch it all fall.|Vierte arena, agua y lava.|Syp piasek, lej wodę i lawę.|Schütte Sand, Wasser und Lava.
+Build live circuits with batteries and lights.|Crea circuitos con pilas y luces.|Buduj obwody z baterii i żarówek.|Baue Schaltungen mit Batterien.
+Categories in play|Categorías en juego|Kategorie w grze|Kategorien im Spiel
+Rounds|Rondas|Rundy|Runden
+Impostor can win by guessing the word|El impostor gana si adivina la palabra|Oszust wygrywa, jeśli zgadnie słowo|Hochstapler gewinnt, wenn er das Wort errät
+Impostor gets a hint when they speak first|El impostor recibe una pista si habla primero|Oszust dostaje podpowiedź, gdy zaczyna|Hochstapler bekommt als Erster einen Tipp
+Start round|Empezar ronda|Rozpocznij rundę|Runde starten
+Need at least 3 players.|Se necesitan al menos 3 jugadores.|Potrzeba co najmniej 3 graczy.|Mindestens 3 Spieler nötig.
+Waiting for the host to start…|Esperando al anfitrión…|Czekanie na gospodarza…|Warten auf den Host…
+The impostor may guess the word to win.|El impostor puede adivinar la palabra para ganar.|Oszust może zgadywać słowo, by wygrać.|Der Hochstapler darf das Wort raten.
+Round {0} · Category|Ronda {0} · Categoría|Runda {0} · Kategoria|Runde {0} · Kategorie
+You are the IMPOSTOR|Eres el IMPOSTOR|Jesteś OSZUSTEM|Du bist der HOCHSTAPLER
+Blend in — you don’t know the word.|Disimula: no sabes la palabra.|Wtop się w tłum – nie znasz słowa.|Tarne dich – du kennst das Wort nicht.
+Hint:|Pista:|Podpowiedź:|Tipp:
+the word contains the letter “{0}”|la palabra contiene la letra «{0}»|słowo zawiera literę „{0}”|das Wort enthält den Buchstaben „{0}“
+The secret word is|La palabra secreta es|Tajne słowo to|Das geheime Wort ist
+Hide my role|Ocultar mi papel|Ukryj moją rolę|Rolle verbergen
+Tap to see my role|Toca para ver tu papel|Dotknij, by zobaczyć rolę|Tippe, um deine Rolle zu sehen
+Think you know the word?|¿Crees que sabes la palabra?|Znasz to słowo?|Kennst du das Wort?
+Guess the secret word|Adivina la palabra secreta|Zgadnij tajne słowo|Errate das geheime Wort
+Submit guess|Enviar respuesta|Wyślij odpowiedź|Antwort senden
+Right = you win. Wrong = the crew wins.|Acierto: ganas. Fallo: gana el grupo.|Dobrze: wygrywasz. Źle: wygrywa załoga.|Richtig: du gewinnst. Falsch: die Crew gewinnt.
+Hints|Pistas|Podpowiedzi|Tipps
+Hint round {0}|Ronda de pistas {0}|Runda podpowiedzi {0}|Tipprunde {0}
+You joined mid-round — you’ll play in the next one.|Entraste a mitad: juegas en la siguiente.|Dołączyłeś w trakcie – zagrasz w następnej.|Du spielst ab der nächsten Runde mit.
+Your hint (not the word itself!)|Tu pista (¡no la palabra!)|Twoja podpowiedź (nie samo słowo!)|Dein Tipp (nicht das Wort selbst!)
+Submit hint|Enviar pista|Wyślij podpowiedź|Tipp senden
+⏳ {0} is writing a hint…|⏳ {0} está escribiendo una pista…|⏳ {0} pisze podpowiedź…|⏳ {0} schreibt einen Tipp…
+Everyone has given a hint. What next?|Todos han dado una pista. ¿Y ahora?|Wszyscy podpowiedzieli. Co dalej?|Alle haben getippt. Wie weiter?
+Vote now|Votar ya|Głosujmy|Jetzt abstimmen
+Another round of hints|Otra ronda de pistas|Kolejna runda podpowiedzi|Noch eine Tipprunde
+Majority wins; a tie goes to voting.|Gana la mayoría; si hay empate, se vota.|Decyduje większość; remis to głosowanie.|Mehrheit zählt; bei Gleichstand wird abgestimmt.
+Who is the impostor?|¿Quién es el impostor?|Kto jest oszustem?|Wer ist der Hochstapler?
+· {0} voted|· {0} han votado|· zagłosowało {0}|· {0} abgestimmt
+Show results|Ver resultados|Pokaż wyniki|Ergebnisse zeigen
+The impostor was|El impostor era|Oszustem był|Der Hochstapler war
+The word was|La palabra era|Słowo to|Das Wort war
+{0} guessed correctly “{1}”|{0} acertó: «{1}»|{0} zgadł: „{1}”|{0} hat richtig geraten: „{1}“
+{0} guessed incorrectly “{1}”|{0} falló: «{1}»|{0} nie zgadł: „{1}”|{0} hat falsch geraten: „{1}“
+Impostor wins! 😈|¡Gana el impostor! 😈|Oszust wygrywa! 😈|Hochstapler gewinnt! 😈
+Crew wins! 🎉|¡Gana el grupo! 🎉|Załoga wygrywa! 🎉|Die Crew gewinnt! 🎉
+Impostor caught! 🎉|¡Impostor atrapado! 🎉|Oszust złapany! 🎉|Hochstapler erwischt! 🎉
+Impostor got away 😈|El impostor escapó 😈|Oszust uciekł 😈|Hochstapler entkommen 😈
+Back to lobby|Volver a la sala|Wróć do lobby|Zurück zur Lobby
+Next round|Siguiente ronda|Następna runda|Nächste Runde
+End game|Terminar|Zakończ grę|Spiel beenden
+Skip round|Saltar ronda|Pomiń rundę|Runde überspringen
+Start game|Empezar|Rozpocznij grę|Spiel starten
+Start match|Empezar partida|Rozpocznij mecz|Match starten
+Pause|Pausa|Pauza|Pause
+Play|Seguir|Wznów|Weiter
+Clear|Borrar todo|Wyczyść|Leeren
+Erase|Borrar|Gumka|Radieren
+Brush|Pincel|Pędzel|Pinsel
+Arena shooter. Duels, Mayhem & Battle Royale.|Duelos, caos y Battle Royale.|Pojedynki, chaos i Battle Royale.|Duelle, Chaos und Battle Royale.
+Side-view pixel shootout. Blow up buildings in 1v1 or 2v2.|Tiroteo pixelado 1v1 o 2v2.|Pikselowa strzelanina 1v1 lub 2v2.|Pixel-Schießerei 1v1 oder 2v2.
+3D prop hunt. Hide as food, or hunt the hiders.|Escondite 3D disfrazado de comida.|Chowany 3D w przebraniu jedzenia.|3D-Versteckspiel als Essen.
+Chain-link word duel.|Duelo de palabras encadenadas.|Pojedynek na łańcuchy słów.|Wortketten-Duell.
+Sand|Arena|Piasek|Sand
+Dirt|Tierra|Ziemia|Erde
+Water|Agua|Woda|Wasser
+Lava|Lava|Lawa|Lava
+Brick|Ladrillo|Cegła|Ziegel
+Stone|Piedra|Kamień|Stein`;
+let LANG=ls.get("lang")||"en";const M3C={es:1,pl:2,de:3},M3D=new Map(),M3P=[];
+for(const l of (M3W+"\n"+M3U).split("\n")){const a=l.split("|");if(a[0].includes("{0}"))M3P.push([new RegExp("^"+a[0].replace(/[.*+?^$()|[\]\\]/g,"\\$&").replace(/\{\d\}/g,"(.+?)")+"$"),a]);else M3D.set(a[0],a)}
+const M3B=new Map(M3D);
+function m3Custom(){M3D.clear();M3B.forEach((v,k)=>M3D.set(k,v));for(const d of S.custom)for(const t of d.tr||[]){const b=M3B.get(t.w)||[];M3D.set(t.w,[t.w,t.es||b[1]||t.w,t.pl||b[2]||t.w,t.de||b[3]||t.w])}}
+function m3Edit(cat,words){const old=document.getElementById("m3-edit");if(old)old.remove();const d=document.createElement("div");d.id="m3-edit";d.setAttribute("data-noi18n","");
+ d.style.cssText="position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:16px";
+ d.innerHTML=`<div style="max-width:520px;margin:auto"><h2>🌍 Translations · ${esc(cat)}</h2><p class="mute">Leave a box empty to show the English word.</p>${words.map(w=>`<div class="card" data-w="${esc(w)}"><b>${esc(w)}</b>${["es","pl","de"].map(l=>`<label style="display:flex;align-items:center;gap:8px;margin-top:6px">${m3Flag(l)}<input data-l="${l}" maxlength="40" placeholder="${M3N[l]}" value="${esc((M3D.get(w)||[])[M3C[l]]||"")}" style="flex:1;margin:0"></label>`).join("")}</div>`).join("")}<p class="err"></p><button style="width:100%">Save translations</button><button class="ghost" style="width:100%">Skip</button></div>`;
+ document.body.appendChild(d);const [save,skip]=d.querySelectorAll("button");skip.onclick=()=>d.remove();
+ save.onclick=async()=>{save.disabled=true;try{const ref=S.db.collection("custom").doc(hash(cat)),s=await ref.get(),tr=[...((s.exists&&s.data().tr)||[])].filter(t=>!words.includes(t.w));
+   d.querySelectorAll("[data-w]").forEach(c=>{const t={w:c.dataset.w};c.querySelectorAll("input").forEach(i=>{if(i.value.trim())t[i.dataset.l]=i.value.trim()});if(t.es||t.pl||t.de)tr.push(t)});
+   await ref.set({name:cat,tr},{merge:true});d.remove()}catch(e){console.error(e);save.disabled=false;d.querySelector(".err").textContent="Could not save. Are you signed in with the admin account?"}}}
+function m3T(s){const c=M3C[LANG],k=s.trim();if(!c||!k)return s;let out=M3D.has(k)?M3D.get(k)[c]:null;
+ if(out===null)for(const [re,a] of M3P){const m=k.match(re);if(m){out=a[c].replace(/\{(\d)\}/g,(_,i)=>m[+i+1]);break}}
+ return out===null?s:s.replace(k,()=>out)}
+function m3Apply(n){if(n.parentElement&&n.parentElement.closest("[data-noi18n]")||n.nodeType===1&&n.hasAttribute("data-noi18n"))return;
+ if(n.nodeType===3){const p=n.parentNode;if(!p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName))return;if(n.nodeValue!==n._out)n._en=n.nodeValue;
+   /* an option without a value uses its text, so pin the English one first */
+   if(p.nodeName==="OPTION"&&!p.hasAttribute("value"))p.setAttribute("value",n._en);const v=m3T(n._en);n._out=v;if(n.nodeValue!==v)n.nodeValue=v}
+ else if(n.nodeType===1){if(n.placeholder){if(n.placeholder!==n._po)n._pe=n.placeholder;n._po=m3T(n._pe);if(n.placeholder!==n._po)n.placeholder=n._po}n.childNodes.forEach(m3Apply)}}
+/* any spelling counts: every language, with or without accents */
+const m3Fold=s=>String(s).toLowerCase().replace(/ł/g,"l").replace(/ß/g,"ss").normalize("NFD").replace(/[^\p{L}\p{N}]/gu,"");
+const m3Match=(g,w)=>(M3D.get(w)||[w]).some(x=>m3Fold(x)===m3Fold(g));
+/* a letter from the word as this player reads it, the same one all round */
+function m3Letter(r){const l=[...m3T(r.word||"")].filter(c=>/\p{L}/u.test(c));let h=0;for(const c of r.word+"/"+r.round+"/"+S.code)h=(h*31+c.charCodeAt(0))>>>0;return l.length?l[h%l.length].toLowerCase():"?"}
+function m3Set(l){LANG=l;ls.set("lang",l);document.documentElement.lang=l;const p=document.getElementById("m3-pick");if(p)p.remove();m3Apply(document.body);if(S.db)render();pubPush()}
+function m3Flag(l){const s={es:"#c60b1e 25%,#ffc400 0 75%,#c60b1e 0",pl:"#fff 50%,#dc143c 0",de:"#000 33%,#d00 0 66%,#ffce00 0"}[l];
+ return `<svg viewBox="0 0 60 40" width="30" height="20" aria-hidden="true" style="flex:none;border-radius:3px;box-shadow:0 0 0 1px #0004${s?";background:linear-gradient("+s+")":""}">${l==="en"?'<path fill="#012169" d="M0 0h60v40H0z"/><path stroke="#fff" stroke-width="8" d="M0 0l60 40M60 0L0 40"/><path stroke="#c8102e" stroke-width="3" d="M0 0l60 40M60 0L0 40"/><path stroke="#fff" stroke-width="13" d="M30 0v40M0 20h60"/><path stroke="#c8102e" stroke-width="8" d="M30 0v40M0 20h60"/>':""}</svg>`}
+function m3Start(){document.documentElement.lang=LANG;new MutationObserver(ms=>ms.forEach(m=>m.type==="characterData"?m3Apply(m.target):m.addedNodes.forEach(m3Apply))).observe(document.body,{childList:true,subtree:true,characterData:true});m3Apply(document.body);
+ if(ls.get("lang"))return;const d=document.createElement("div");d.id="m3-pick";d.setAttribute("data-noi18n","");d.style.cssText="position:fixed;inset:0;z-index:40;background:radial-gradient(circle at 8% 0,rgba(214,51,108,.18),transparent 38%),radial-gradient(circle at 100% 25%,rgba(28,126,214,.16),transparent 38%),var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font:700 20px 'Trebuchet MS',system-ui,sans-serif";
+ d.innerHTML=`<div style="text-align:center">🌍 Language · Idioma · Język · Sprache</div>`+Object.entries(M3N).map(([k,n])=>`<button style="width:220px;margin:0;padding:14px;border-radius:12px;border:0;font:inherit;background:var(--acc);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px" onclick="m3Set('${k}')">${m3Flag(k)}${n}</button>`).join("");document.body.appendChild(d)}
+
 /* ===== player limits and public lobbies ===== */
 function roomMax(r){const g=r.game||"imp";if(g==="shot")return r.gm==="br"?20:r.gm==="mayhem"?10:(SMODES[r.mode||"1v1"]||SMODES["1v1"]).n;
  if(g==="ms2")return r.m2m==="2v2"?4:2;if(g==="lk")return LKM[r.lkm||"1v1"]||2;return{imp:12,wave:12,hang:10,scat:12,bh:8}[g]||12}
 function pubBar(){const r=S.room,count=`Players: ${S.players.length}/${roomMax(r)}`;
  return `<div style="text-align:center;margin-top:8px"><span class="mute">${count}${r.public?" · Public":" · Private"}</span>${isHost()?` <button class="ghost sm" style="margin:0 0 0 8px" onclick="setPublic(${!r.public})">${r.public?"Make private":"Make public"}</button>`:""}</div>`}
-function setPublic(v){guard(()=>S.db.doc("rooms/"+S.code).update({public:v,seen:Date.now(),pc:S.players.length,max:roomMax(S.room),hn:S.name}))}
+function setPublic(v){guard(()=>S.db.doc("rooms/"+S.code).update({public:v,seen:Date.now(),pc:S.players.length,max:roomMax(S.room),hn:S.name,lang:LANG}))}
 /* the host keeps the listing fresh; listings that stop updating drop off */
 function pubPush(){const r=S.room;if(!r||!S.code||!isHost()||!r.public||!S.players.length)return;const pc=S.players.length,max=roomMax(r);
- if(r.pc!==pc||r.max!==max||Date.now()-r.seen>25000)S.db.doc("rooms/"+S.code).update({pc,max,seen:Date.now(),hn:S.name}).catch(()=>{})}
+ if(r.pc!==pc||r.max!==max||r.lang!==LANG||Date.now()-r.seen>25000)S.db.doc("rooms/"+S.code).update({pc,max,seen:Date.now(),hn:S.name,lang:LANG}).catch(()=>{})}
 function pubWatch(g){if(g===S.pubG)return;S.pubG=g;if(S.pubOff)S.pubOff();S.pubOff=null;S.pub=null;S.pubErr=false;if(!g)return;
  S.pubOff=S.db.collection("rooms").where("public","==",true).where("game","==",g).onSnapshot(q=>{S.pub=q.docs.map(d=>({code:d.id,...d.data()}));render()},e=>{console.error(e);S.pubErr=true;render()})}
 function pubList(){if(S.pubErr)return `<p class="err">Could not load public games. Check the Firestore rules allow listing rooms.</p>`;if(!S.pub)return `<p class="mute">Looking for games…</p>`;
  const open=S.pub.filter(r=>Date.now()-r.seen<150000&&r.pc<r.max);if(!open.length)return `<p class="mute">No open public games right now.</p>`;
- return open.map(r=>`<button class="vote ghost" onclick="joinRoom('${esc(r.code)}')"><span>${esc(r.hn||"Someone")}’s game${r.phase!=="lobby"?" (in progress)":""}</span><span>${r.pc|0}/${r.max|0} players</span></button>`).join("")}
+ return open.map(r=>`<button class="vote ghost" onclick="joinRoom('${esc(r.code)}')"><span>${esc(r.hn||"Someone")}’s game · ${M3N[r.lang]||"English"}${r.phase!=="lobby"?" (in progress)":""}</span><span>${r.pc|0}/${r.max|0} players</span></button>`).join("")}
 setInterval(()=>{pubPush();if(S.pubG)render()},30000);
 /* ===== accounts ===== */
 function useAccount(u){S.uid=u.uid;S.user=u.isAnonymous===false?u:null;
@@ -1687,7 +1902,7 @@ function updAcct(){let el=$("#acct");if(!el){el=document.createElement("div");el
  el.hidden=!!(S.code&&S.room&&S.room.phase==="play");
  const u=S.user,pic=u&&u.photoURL?`<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">`:GUEST_ICON,name=u?esc(u.displayName||u.email||"Signed in"):"Guest";
  const html=`<button class="av" title="Account" aria-label="Account" onclick="S.acct=!S.acct;updAcct()">${pic}</button><button class="arrow" aria-label="Account menu" onclick="S.acct=!S.acct;updAcct()">${S.acct?"▲":"▼"}</button>
-  ${S.acct?`<div class="panel"><div class="who"><span class="av">${pic}</span><b>${name}</b></div>${S.code?`<p>Leave the room to ${u?"sign out":"sign in"}.</p>`:u?`<button class="act" onclick="signOut()">Sign out</button>`:`<button class="act" onclick="signIn()">Sign in with Google</button><p>You’re playing as a guest.</p>`}${S.acctErr?`<p>${esc(S.acctErr)}</p>`:""}</div>`:""}`;
+  ${S.acct?`<div class="panel"><div class="who"><span class="av">${pic}</span><b>${name}</b></div>${S.code?`<p>Leave the room to ${u?"sign out":"sign in"}.</p>`:u?`<button class="act" onclick="signOut()">Sign out</button>`:`<button class="act" onclick="signIn()">Sign in with Google</button><p>You’re playing as a guest.</p>`}${S.acctErr?`<p>${esc(S.acctErr)}</p>`:""}<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:10px">${Object.entries(M3N).map(([k,n])=>`<button class="act" style="width:calc(50% - 2px);${k===LANG?"background:#4ade80":""}" onclick="m3Set('${k}')">${m3Flag(k)} ${n}</button>`).join("")}</div></div>`:""}`;
  if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html}}
 function createRoom(){if(!needName())return;guard(async()=>{const code=Array.from({length:4},()=>pick("ABCDEFGHJKLMNPQRSTUVWXYZ")).join("");
  await S.db.doc("rooms/"+code).set({host:S.uid,phase:"lobby",round:0,created:Date.now(),game:S.game||"imp"});await enter(code)})}
@@ -1709,14 +1924,15 @@ function saveCat(name,words){name=(name||"").trim();const items=(words||"").spli
  if(!name||!ws.length){S.err="Enter a name and at least one word.";render();return}
  guard(async()=>{const ref=S.db.collection("custom").doc(hash(name)),s=await ref.get(),od=s.exists?s.data():{},all=[...(od.words||[])],hints=[...(od.hints||[])];
   items.forEach(({w,h})=>{if(!all.some(x=>x.toLowerCase()===w.toLowerCase()))all.push(w);if(h){const k=hints.findIndex(y=>y.w.toLowerCase()===w.toLowerCase());if(k>=0)hints[k]={w,h};else hints.push({w,h})}});
-  await ref.set({name,words:all,hints,removed:(od.removed||[]).filter(x=>!ws.some(w=>w.toLowerCase()===x.toLowerCase())),hidden:false});S.page="manage"})}
+  await ref.set({name,words:all,hints,removed:(od.removed||[]).filter(x=>!ws.some(w=>w.toLowerCase()===x.toLowerCase())),hidden:false},{merge:true});S.page="manage";m3Edit(name,cats().some(c=>c.name===name&&M3D.has(name))?ws:[name,...ws])})}
 
+m3Start();
 (async()=>{S.name=ls.get("nick");
  try{firebase.initializeApp(FIREBASE_CONFIG);/* keep a saved Google sign-in; everyone else is a guest */
   const auth=firebase.auth();let user=await new Promise(res=>{const off=auth.onAuthStateChanged(u=>{off();res(u)})});
   if(!user)user=(await auth.signInAnonymously()).user;useAccount(user);S.db=firebase.firestore()}catch(e){console.error(e);S.db=null}
  render();if(!S.db)return;
- S.db.collection("custom").onSnapshot(q=>{S.custom=q.docs.map(d=>d.data());render()},()=>{});
+ S.db.collection("custom").onSnapshot(q=>{S.custom=q.docs.map(d=>d.data());m3Custom();render()},()=>{});
  const inv=(new URLSearchParams(location.search).get("room")||"").trim().toUpperCase();
  if(/^[A-Z]{4}$/.test(inv)){S.inv=inv;try{history.replaceState(null,"",location.href.split("?")[0])}catch(e){}if(S.name)joinRoom(inv);else{S.page="invite";render()}return}
  const last=ls.get("room");if(last&&S.name){try{const s=await S.db.doc(`rooms/${last}/players/${S.uid}`).get();if(s.exists)sub(last)}catch(e){}}
