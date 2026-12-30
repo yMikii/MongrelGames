@@ -1599,15 +1599,15 @@ function crLoop(now){const c=CR;if(!c)return;c.raf=requestAnimationFrame(crLoop)
 /* ===== Sandbox: falling grains, heat, reactions, electricity and discoveries ===== */
 let SB=null;
 /* name, colour, kind (p grain, l liquid, g gas, s fixed), density, slide chance or stickiness */
-const SBM=[null,...`Sand e2bc70 p 7 .5;Dirt 7d5232 p 7 .2;Water 348ceb l 3 0;Lava ff6018 l 5 .9;Brick b94a3a s 9 0;Stone 88919c s 9 0;Ice aee4ff s 9 0;Metal a9b4c2 s 9 0;Battery 2fbf71 s 9 0;Steam f8fbff g 0 0;Gravel 70767f p 8 .3;Ash 969296 p 4 .5;Mud 5c3e2a l 6 .85;Cement aaaaa2 l 6 .8;Soil 4e3422 p 7 .15;Plant 46aa46 s 9 0;Fire ffaa28 g 0 0;Glass b4e6f0 s 9 0;Gunpowder 3e3e46 p 6 .4;Oil 46341c l 2 .3;Obsidian 302044 s 9 0;Clay b9785a s 9 0;Snow eef4ff p 2.5 .25;Wood 8a5a2c s 9 0;Charcoal 2e2a28 p 6 .3;Smoke 77757c g 0 0;Salt f4f4f0 p 6 .5;Saltwater 5fa8d8 l 3.2 0;Tungsten 6d6a78 s 9 0;Molten-metal ffc060 l 8 .5;Rust a4501e p 8 .3;Thermite 8c6a5a p 8 .3;Sulfur e6d840 p 6 .4;Acid 9cff3c l 3.1 0;Hydrogen cfe0ff g 0 0;Sodium d8d8c8 p 6 .4;Nitro c8e060 l 3.5 .4;Dynamite d83030 s 9 0;Wax f0e0b0 s 9 0;Molten-wax ffe9a0 l 2.5 .85;Copper d9824a s 9 0;Zinc b8c6c0 s 9 0;Gold ffd23c s 9 0;Steel 66798c s 9 0;Brass c9a63e s 9 0;Mercury d5dde6 l 12 0;Rubber 2b2b33 s 9 0;Neon ff5ce1 g 0 0;Diamond 9ff6ff s 9 0;Concrete 8d8d86 s 9 0;Sugar fff0f6 p 6 .5;Caramel c9781e l 4 .9;Honey f2ab12 l 4.5 .94;Alcohol bfe4e0 l 2 0;Napalm ff9a5a l 2.6 .6;Methane a8d8a0 g 0 0;Liquid-nitrogen 9fd0ff l 1.8 0;Virus 9b30d0 s 9 0;Uranium 6cff5a p 9 .3;Ember ff5a1e p 3 .4`.split(";").map(s=>{const [n,c,k,d,f]=s.split(" ");return{n:n.replace("-"," "),c:[0,2,4].map(i=>parseInt(c.substr(i,2),16)),k,d:+d,f:+f}})];
+const SBM=[null,...`Sand e2bc70 p 7 .5;Dirt 7d5232 p 7 .2;Water 348ceb l 3 0;Lava ff6018 l 5 .9;Brick b94a3a s 9 0;Stone 88919c s 9 0;Ice aee4ff s 9 0;Metal a9b4c2 s 9 0;Battery 2fbf71 s 9 0;Steam f8fbff g 0 0;Gravel 70767f p 8 .3;Ash 969296 p 4 .5;Mud 5c3e2a l 6 .85;Cement aaaaa2 l 6 .8;Soil 4e3422 p 7 .15;Plant 46aa46 s 9 0;Fire ffaa28 g 0 0;Glass b4e6f0 s 9 0;Gunpowder 3e3e46 p 6 .4;Oil 46341c l 2 .3;Obsidian 302044 s 9 0;Clay b9785a s 9 0;Snow eef4ff p 2.5 .25;Wood 8a5a2c s 9 0;Charcoal 2e2a28 p 6 .3;Smoke 77757c g 0 0;Salt f4f4f0 p 6 .5;Saltwater 5fa8d8 l 3.2 0;Tungsten 6d6a78 s 9 0;Molten-metal ffc060 l 8 .5;Rust a4501e p 8 .3;Thermite 8c6a5a p 8 .3;Sulfur e6d840 p 6 .4;Acid 9cff3c l 3.1 0;Hydrogen cfe0ff g 0 0;Sodium d8d8c8 p 6 .4;Nitro c8e060 l 3.5 .4;Dynamite d83030 s 9 0;Wax f0e0b0 s 9 0;Molten-wax ffe9a0 l 2.5 .85;Copper d9824a s 9 0;Zinc b8c6c0 s 9 0;Gold ffd23c s 9 0;Steel 66798c s 9 0;Brass c9a63e s 9 0;Mercury d5dde6 l 12 0;Rubber 2b2b33 s 9 0;Neon ff5ce1 g 0 0;Diamond 9ff6ff s 9 0;Concrete 8d8d86 s 9 0;Sugar fff0f6 p 6 .5;Caramel c9781e l 4 .9;Honey f2ab12 l 4.5 .94;Alcohol bfe4e0 l 2 0;Napalm ff9a5a l 2.6 .6;Methane a8d8a0 g 0 0;Liquid-nitrogen 9fd0ff l 1.8 0;Virus 9b30d0 s 9 0;Uranium 6cff5a p 9 .3;Ember ff5a1e p 3 .4;Iron-sand 55555f p 8 .4;Magnet c0304a s 9 0;Stardust fff3a8 p 2 .5;Void 120018 s 9 0;Cloner e0b020 s 9 0;Heater ff7043 s 9 0;Cooler 4fc3f7 s 9 0;Sponge e9e36a s 9 0;Fan 9e9e9e s 9 0;Fuse c9a87c s 9 0;C4 d8d2b0 s 9 0;Firework e040a0 p 6 .3;Glowstone ffe58a s 9 0;Switch 3f7f6f s 9 0;LED 3cff8a s 9 0;Slime 7ddc3c l 4 .93;Aerogel cfe8ff s 9 0;Seed 9c7a3c p 5 .3;Antimatter ff20ff p 6 .3;Moss 3f7d3a s 9 0`.split(";").map(s=>{const [n,c,k,d,f]=s.split(" ");return{n:n.replace("-"," "),c:[0,2,4].map(i=>parseInt(c.substr(i,2),16)),k,d:+d,f:+f}})];
 const sbId=n=>SBM.findIndex(m=>m&&m.n===n.replace("-"," ")),I={};SBM.forEach((m,i)=>{if(m)I[m.n.replace(" ","-")]=i});
 const SBSTART=[1,2,3,4,5,6,7,8,9],SBTEMP={[I.Lava]:1300,[I.Fire]:950,[I.Ice]:-30,[I.Snow]:-15,[I.Steam]:130,[I["Molten-metal"]]:1600,[I["Molten-wax"]]:120,[I["Liquid-nitrogen"]]:-200,[I.Ember]:700};
 /* heat: [at or above, becomes], [at or below, becomes]; boomN explodes with radius N */
-const SBH={},SBL={};"Liquid-nitrogen -100 -,Steel 1700 Molten-metal,Sugar 180 Caramel,Alcohol 80 Fire,Methane 200 boom5,Water 100 Steam,Saltwater 105 Steam,Ice 4 Water,Snow 4 Water,Mud 110 Clay,Clay 600 Brick,Sand 850 Glass,Stone 1500 Lava,Metal 1000 Molten-metal,Wax 60 Molten-wax,Gunpowder 250 boom5,Dynamite 300 boom12,Nitro 150 boom10,Hydrogen 250 boom4,".split(",").forEach(s=>{const [a,t,b]=s.split(" ");SBH[I[a]]=[+t,b]});
+const SBH={},SBL={};"C4 1200 boom18,Liquid-nitrogen -100 -,Steel 1700 Molten-metal,Sugar 180 Caramel,Alcohol 80 Fire,Methane 200 boom5,Water 100 Steam,Saltwater 105 Steam,Ice 4 Water,Snow 4 Water,Mud 110 Clay,Clay 600 Brick,Sand 850 Glass,Stone 1500 Lava,Metal 1000 Molten-metal,Wax 60 Molten-wax,Gunpowder 250 boom5,Dynamite 300 boom12,Nitro 150 boom10,Hydrogen 250 boom4,".split(",").forEach(s=>{const [a,t,b]=s.split(" ");SBH[I[a]]=[+t,b]});
 "Lava 700 Stone,Steam 80 Water,Water -2 Ice,Molten-metal 900 Metal,Molten-wax 50 Wax".split(",").forEach(s=>{const [a,t,b]=s.split(" ");SBL[I[a]]=[+t,I[b]]});
 /* contact: a+b turns into c+d with this chance (- is nothing) */
-const SBR={};"Sand Lava Ash Lava .06,Dirt Lava Ash Lava .06,Lava Gravel Lava Obsidian .01,Water Dirt - Mud .08,Water Ash - Cement .08,Ash Dirt - Soil .05,Soil Water Plant - .04,Plant Soil Wood Soil .004,Ash Gravel - Gunpowder .03,Mud Plant Oil - .02,Wood Lava Charcoal Lava .2,Ice Stone Snow Stone .01,Sand Water Salt Water .0008,Salt Water - Saltwater .1,Gravel Charcoal Metal - .05,Metal Obsidian Tungsten Obsidian .03,Metal Saltwater Rust Saltwater .004,Rust Metal Thermite - .03,Gravel Steam Sulfur - .03,Sulfur Water - Acid .08,Acid Metal Hydrogen - .03,Oil Acid Nitro - .08,Nitro Clay Dynamite - .1,Oil Snow Wax - .1,Gravel Clay Copper - .05,Gravel Salt Zinc - .05,Copper Sulfur Gold - .03,Molten-metal Charcoal Steel - .1,Copper Zinc Brass Zinc .003,Gravel Acid Mercury - .02,Plant Sulfur Rubber - .05,Hydrogen Smoke Neon - .2,Charcoal Obsidian Diamond Obsidian .02,Cement Gravel Concrete Concrete .08,Plant Sand Sugar - .004,Sugar Plant Honey Plant .03,Sugar Water Alcohol - .05,Alcohol Oil Napalm - .1,Mud Soil Methane Soil .02,Ice Snow Liquid-nitrogen - .02,Plant Acid Virus - .1,Virus Plant Virus Virus .02,Virus Fire Ash Fire .3,Diamond Acid Uranium - .02,Wood Fire Ember Fire .03,Sodium Water boom6 - .2,Fire Water Smoke Steam .4,Thermite Fire Molten-metal Molten-metal .2,Cement Sand Stone Stone .003,Lava Water Gravel Steam .15,Gunpowder Fire boom5 - .5,Gunpowder Lava boom5 - .5,Dynamite Fire boom12 - .5,Dynamite Lava boom12 - .5,Nitro Fire boom10 - .5,Nitro Lava boom10 - .5,Hydrogen Fire boom4 - .5,Hydrogen Lava boom4 - .5".split(",").forEach(s=>{const [a,b,c,d,p]=s.split(" "),x=I[a],y=I[b],o=n=>n==="-"?0:n.startsWith("boom")?n:I[n];SBR[x*64+y]=[o(c),o(d),+p];SBR[y*64+x]=[o(d),o(c),+p]});
-const SBWIRE=new Set("Metal Copper Zinc Gold Steel Brass Tungsten Molten-metal Mercury".split(" ").map(n=>I[n])),SBCOND=new Set([...SBWIRE,I.Water,I.Saltwater,I.Neon]),SBFUEL=new Set([I.Wood,I.Plant,I.Charcoal]);
+const SBR={};"Sand Lava Ash Lava .06,Dirt Lava Ash Lava .06,Lava Gravel Lava Obsidian .01,Water Dirt - Mud .08,Water Ash - Cement .08,Ash Dirt - Soil .05,Soil Water Plant - .04,Plant Soil Wood Soil .004,Ash Gravel - Gunpowder .03,Mud Plant Oil - .02,Wood Lava Charcoal Lava .2,Ice Stone Snow Stone .01,Sand Water Salt Water .0008,Salt Water - Saltwater .1,Gravel Charcoal Metal - .05,Metal Obsidian Tungsten Obsidian .03,Metal Saltwater Rust Saltwater .004,Rust Metal Thermite - .03,Gravel Steam Sulfur - .03,Sulfur Water - Acid .08,Acid Metal Hydrogen - .03,Oil Acid Nitro - .08,Nitro Clay Dynamite - .1,Oil Snow Wax - .1,Gravel Clay Copper - .05,Gravel Salt Zinc - .05,Copper Sulfur Gold - .03,Molten-metal Charcoal Steel - .1,Copper Zinc Brass Zinc .003,Gravel Acid Mercury - .02,Plant Sulfur Rubber - .05,Hydrogen Smoke Neon - .2,Charcoal Obsidian Diamond Obsidian .02,Cement Gravel Concrete Concrete .08,Plant Sand Sugar - .004,Sugar Plant Honey Plant .03,Sugar Water Alcohol - .05,Alcohol Oil Napalm - .1,Mud Soil Methane Soil .02,Ice Snow Liquid-nitrogen - .02,Plant Acid Virus - .1,Virus Plant Virus Virus .02,Virus Fire Ash Fire .3,Diamond Acid Uranium - .02,Wood Fire Ember Fire .03,Sodium Water boom6 - .2,Fire Water Smoke Steam .4,Thermite Fire Molten-metal Molten-metal .2,Cement Sand Stone Stone .003,Gravel Metal Iron-sand Metal .03,Iron-sand Copper Magnet - .05,Sulfur Glass Glowstone - .05,Glass Copper LED - .03,Copper Rubber Switch - .05,Copper Brick Heater - .03,Copper Liquid-nitrogen Cooler - .1,Plant Salt Sponge - .05,Steel Zinc Fan - .03,Rubber Gunpowder Fuse - .05,Dynamite Rubber C4 - .03,Gunpowder Copper Firework - .03,Plant Honey Seed - .05,Honey Salt Slime - .1,Glass Alcohol Aerogel - .05,Plant Stone Moss Stone .002,Diamond Gold Stardust - .05,Obsidian Uranium Void - .03,Diamond Slime Cloner - .08,Uranium Stardust Antimatter - .05,Lava Water Gravel Steam .15,Gunpowder Fire boom5 - .5,Gunpowder Lava boom5 - .5,Dynamite Fire boom12 - .5,Dynamite Lava boom12 - .5,Nitro Fire boom10 - .5,Nitro Lava boom10 - .5,Hydrogen Fire boom4 - .5,Hydrogen Lava boom4 - .5".split(",").forEach(s=>{const [a,b,c,d,p]=s.split(" "),x=I[a],y=I[b],o=n=>n==="-"?0:n.startsWith("boom")?n:I[n];SBR[x*128+y]=[o(c),o(d),+p];SBR[y*128+x]=[o(d),o(c),+p]});
+const SBWIRE=new Set("Metal Copper Zinc Gold Steel Brass Tungsten Molten-metal Mercury Switch LED".split(" ").map(n=>I[n])),SBCOND=new Set([...SBWIRE,I.Water,I.Saltwater,I.Neon]),SBFUEL=new Set([I.Wood,I.Plant,I.Charcoal]);
 /* current only flows round a closed loop: wire from + back to -, or copper and zinc both in acid or salt water */
 function sbBulb(g,start){const{W,H,T}=g,seen=new Set([start]),cells=[start];let glass=false,open=false;
  for(let n=0;n<cells.length&&!open;n++){const i=cells[n],x=i%W;for(const k of [x?i-1:-1,x<W-1?i+1:-1,i-W,i+W]){if(k<0||k>=W*H||seen.has(k))continue;const t=T[k];
@@ -1616,7 +1616,7 @@ function sbBulb(g,start){const{W,H,T}=g,seen=new Set([start]),cells=[start];let 
  return{cells,lit:glass&&!open}}
 function sbPower(g){const{W,H,T,V,Q}=g,N=W*H,Th=g.H_;Q.fill(0);g.E.fill(0);
  const near=i=>[i%W?i-1:-1,i%W<W-1?i+1:-1,i-W,i+W<N?i+W:-1].filter(k=>k>=0);
- const flood=(i,ok,seen)=>{const part=[i];seen[i]=1;for(let n=0;n<part.length;n++)for(const k of near(part[n]))if(!seen[k]&&ok.has(T[k])){seen[k]=1;part.push(k)}return part};
+ const flood=(i,ok,seen)=>{const part=[i];seen[i]=1;for(let n=0;n<part.length;n++)for(const k of near(part[n]))if(!seen[k]&&ok.has(T[k])&&!(T[k]===I.Switch&&g.P[k])){seen[k]=1;part.push(k)}return part};
  const bat=new Uint8Array(N),only=new Set([I.Battery]);let any=false;
  for(let i=0;i<N;i++)if(T[i]===I.Battery&&!bat[i]){const p=flood(i,only,bat);let lo=W,hi=0;for(const k of p){lo=Math.min(lo,k%W);hi=Math.max(hi,k%W)}for(const k of p)V[k]=k%W<(lo+hi+1)/2?1:2}
  const power=(set,cell)=>{const seen=new Uint8Array(N);for(let i=0;i<N;i++){if(!set.has(T[i])||seen[i])continue;const part=flood(i,set,seen);let plus,minus,cu,zn,glass,bare,volts=0,amps=0;
@@ -1625,13 +1625,13 @@ function sbPower(g){const{W,H,T,V,Q}=g,N=W*H,Th=g.H_;Q.fill(0);g.E.fill(0);
    if(cell?cu&&zn:plus&&minus){const tried=new Set();for(const k of part){g.E[k]=cell?1.5:volts*amps;Q[k]=Q[k]||1;if(T[k]===I.Tungsten&&!tried.has(k)){const room=sbBulb(g,k);for(const c of room.cells){tried.add(c);if(room.lit&&T[c]===I.Tungsten)Q[c]=2}}}}}};
  power(SBCOND,false);power(SBWIRE,true);
  for(let i=0;i<N;i++)if(Q[i]){const t=T[i],f=g.E[i]/9,boost=Math.max(.4,Math.min(4,Math.sqrt(f))),max=boost*(t===I.Tungsten?(Q[i]===2?600:1400):t===I.Water||t===I.Saltwater?130:t===I.Neon?60:260);
-   if(Th[i]<max&&t!==I.Copper)Th[i]+=(t===I.Tungsten?9:1.2)*Math.min(8,f);
+   if(Th[i]<max&&t!==I.Copper&&t!==I.LED&&t!==I.Switch)Th[i]+=(t===I.Tungsten?9:1.2)*Math.min(8,f);
    if(t===I.Saltwater&&Math.random()<.0004)sbMake(g,i,Math.random()<.5?I.Sodium:I.Hydrogen);
-   for(const k of near(i)){const o=T[k];if(o===I.Gunpowder||o===I.Dynamite||o===I.Nitro||o===I.Hydrogen||o===I.Methane)Th[k]=900}}}
+   for(const k of near(i)){const o=T[k];if(o===I.Gunpowder||o===I.Dynamite||o===I.Nitro||o===I.Hydrogen||o===I.Methane||o===I.C4)Th[k]=1300}}}
 /* fuel: [ignites at, burn ticks, flame chance, ash chance] */
-const SBBURN={};"Charcoal 350 1800 .04 .35,Wood 300 1300 .06 .4,Plant 220 300 .1 .2,Ember 200 1500 .03 .3,Oil 250 500 .12 0,Wax 200 1600 .015 0,Molten-wax 200 1600 .02 0,Napalm 120 900 .15 0,Rubber 260 800 .04 .1,Sulfur 350 600 .05 0".split(",").forEach(x=>{const [n,...v]=x.split(" ");SBBURN[I[n]]=v.map(Number)});
-const SBPROOF=new Set([I.Obsidian,I.Battery,I.Steel,I.Concrete,I.Diamond]),SBCONDUCT={[I.Diamond]:.25,[I.Brass]:.25,[I.Copper]:.24,[I.Gold]:.23,[I.Metal]:.18,[I.Rubber]:.02,[I.Wood]:.04,[I.Brick]:.06,[I.Lava]:.06};
-const SBFORCE=new Set([I.Gunpowder,I.Dynamite,I.Nitro,I.Hydrogen,I.Methane]);
+const SBBURN={};"Fuse 200 25 .15 0,Charcoal 350 1800 .04 .35,Wood 300 1300 .06 .4,Plant 220 300 .1 .2,Ember 200 1500 .03 .3,Oil 250 500 .12 0,Wax 200 1600 .015 0,Molten-wax 200 1600 .02 0,Napalm 120 900 .15 0,Rubber 260 800 .04 .1,Sulfur 350 600 .05 0".split(",").forEach(x=>{const [n,...v]=x.split(" ");SBBURN[I[n]]=v.map(Number)});
+const SBPROOF=new Set([I.Obsidian,I.Battery,I.Steel,I.Concrete,I.Diamond,I.Void,I.Cloner,I.Heater,I.Cooler]),SBCONDUCT={[I.Aerogel]:.001,[I.Diamond]:.25,[I.Brass]:.25,[I.Copper]:.24,[I.Gold]:.23,[I.Metal]:.18,[I.Rubber]:.02,[I.Wood]:.04,[I.Brick]:.06,[I.Lava]:.06};
+const SBFORCE=new Set([I.Gunpowder,I.Dynamite,I.Nitro,I.Hydrogen,I.Methane,I.C4]);
 function sbNew(W,H){const N=W*H;return{W,H,T:new Uint8Array(N),V:new Uint8Array(N),C:new Uint8Array(N),Q:new Uint8Array(N),H_:new Float32Array(N).fill(20),done:new Uint8Array(N),B:new Uint16Array(N),J:new Uint8Array(N),P:new Float32Array(N),A:new Float32Array(N),E:new Float32Array(N),far:new Int32Array(N),tick:0,found:new Set(SBSTART)}}
 function sbSwap(g,a,b){for(const k of ["T","V","C","Q","H_","B","J","P","A"]){const A=g[k],v=A[a];A[a]=A[b];A[b]=v}g.done[a]=g.done[b]=1}
 function sbPut(g,i,t){g.T[i]=t;g.B[i]=0;g.J[i]=0;g.P[i]=0;g.A[i]=0;g.V[i]=0;g.Q[i]=0;g.C[i]=Math.random()*24|0;g.H_[i]=SBTEMP[t]??20}
@@ -1645,14 +1645,28 @@ function sbSky(g){const{W,H,T,far}=g,q=[];far.fill(1e9);const free=k=>!T[k]||SBM
  for(let n=0;n<q.length;n++){const i=q[n],x=i%W;for(const k of [x?i-1:-1,x<W-1?i+1:-1,i+W])if(k>=0&&k<W*H&&far[k]>far[i]+1&&free(k)){far[k]=far[i]+1;q.push(k)}}}
 /* heat flows between every touching pair, faster through good conductors */
 function sbHeat(g){const{W,H,T,H_:Th}=g,N=W*H,c=t=>t?SBCONDUCT[t]??.16:.025;
- for(let i=0;i<N;i++){const a=c(T[i]);for(const k of [i%W<W-1?i+1:-1,i+W<N?i+W:-1]){if(k<0)continue;const d=(Th[k]-Th[i])*Math.min(a,c(T[k]));Th[i]+=d;Th[k]-=d}
-   Th[i]+=(20-Th[i])*(T[i]?.0006:.008)}}
+ for(let i=0;i<N;i++){const a=c(T[i]);for(const k of [i%W<W-1?i+1:-1,i+W<N?i+W:-1]){if(k<0)continue;const d=(Th[k]-Th[i])*Math.min(a,c(T[k]));Th[i]+=T[i]===I.Lava?d*.04:d;Th[k]-=T[k]===I.Lava?d*.04:d}
+   Th[i]+=(20-Th[i])*(T[i]===I.Lava?.00002:T[i]?.0006:.008)}}
 function sbTick(g){if(g.tick%4===0)sbSky(g);sbHeat(g);const{W,H,T,V,Q,done}=g,Th=g.H_,N=W*H;done.fill(0);g.tick++;
  for(let y=H-1;y>=0;y--){const flip=(g.tick+y)&1;for(let q=0;q<W;q++){const x=flip?W-1-q:q;let i=y*W+x;const t=T[i];
    const around=[x>0?i-1:i,x<W-1?i+1:i,y>0?i-W:i,y<H-1?i+W:i],n=around[Math.random()*4|0];
    if(!t||done[i])continue;const m=SBM[t];
+   if(t===I.Void){for(const k of around)if(T[k]&&T[k]!==t)sbPut(g,k,0);continue}
+   if(t===I.Heater)Th[i]=800;if(t===I.Cooler)Th[i]=-120;
+   if(t===I.Cloner){const o=T[n];if(!g.P[i]){if(o&&o!==t&&o!==I.Void)g.P[i]=o}else if(!o&&Math.random()<.1)sbPut(g,n,g.P[i]);continue}
+   if(t===I.Sponge){const o=T[n];if(V[i]<20&&(o===I.Water||o===I.Saltwater||o===I.Oil||o===I.Alcohol)){sbPut(g,n,0);V[i]++}continue}
+   if(t===I.Fan){for(let d=1;d<15&&y-d>0;d++){const k=i-d*W,o=T[k];if(!o)continue;if(SBM[o].k!=="s"&&!T[k-W]&&Math.random()<.7)sbSwap(g,k,k-W);break}continue}
+   if(t===I.Magnet){for(let c=0;c<6;c++){const dx=(Math.random()*25|0)-12,dy=(Math.random()*25|0)-12,X=x+dx,Y=y+dy;if(X<0||X>=W||Y<0||Y>=H||T[Y*W+X]!==I["Iron-sand"])continue;
+       const k=Y*W+X,to=[k-Math.sign(dy)*W-Math.sign(dx),k-Math.sign(dy)*W,k-Math.sign(dx)].find(j=>j>=0&&j<N&&!T[j]);if(to!==undefined)sbSwap(g,k,to)}continue}
+   if(t===I.Antimatter&&around.some(k=>T[k]&&T[k]!==t&&T[k]!==I.Void)){sbBoom(g,i,14);continue}
+   if(t===I.Moss&&T[n]===I.Stone&&Math.random()<.002)sbMake(g,n,t);
+   if(t===I.Seed&&y>14&&(T[i+W]===I.Soil||T[i+W]===I.Dirt||T[i+W]===I.Mud)&&Math.random()<.01){sbPut(g,i,I.Wood);for(let d=1;d<9;d++)if(!T[i-d*W])sbPut(g,i-d*W,I.Wood);
+     for(let b=-4;b<=4;b++)for(let a=-4;a<=4;a++){const k=i-(9-b)*W+a;if(a*a+b*b<=17&&x+a>=0&&x+a<W&&k>=0&&!T[k])sbPut(g,k,I.Plant)}continue}
+   if(t===I.Firework){if(!g.B[i]){if(Th[i]>=200||around.some(k=>T[k]===I.Fire||g.B[k]))g.B[i]=25+Math.random()*15}
+     else{if(g.B[i]>1&&y>2&&!T[i-W]&&!T[i-W*2]){g.B[i]--;sbSwap(g,i,i-W*2)}else{for(let c=0;c<70;c++){const a=Math.random()*6.3,r=Math.random()*11,X=x+Math.cos(a)*r|0,Y=y+Math.sin(a)*r|0;if(X>=0&&X<W&&Y>=0&&Y<H&&!T[Y*W+X])sbPut(g,Y*W+X,I.Fire)}sbPut(g,i,0)}continue}}
+   if(t===I.Stardust){const up=[i-W,i-W+(Math.random()<.5?-1:1)].find(k=>k>=0&&!T[k]);if(up!==undefined)sbSwap(g,i,up);continue}
    const fuel=SBBURN[t];if(fuel){const B=g.B;
-     if(!B[i]){if(Th[i]>=fuel[0]||around.some(k=>T[k]===I.Fire||T[k]===I.Lava||g.B[k]&&Math.random()<.02))B[i]=fuel[1]*(.8+Math.random()*.4)}
+     if(!B[i]){if(Th[i]>=fuel[0]||around.some(k=>T[k]===I.Fire||T[k]===I.Lava||g.B[k]&&Math.random()<(t===I.Fuse?.5:.02)))B[i]=fuel[1]*(.8+Math.random()*.4)}
      else if(around.some(k=>T[k]===I.Water||T[k]===I.Saltwater)){B[i]=0;Th[i]=60}
      else{Th[i]=Math.max(Th[i],700);const up=i-W;if(y>0&&!T[up]&&Math.random()<fuel[2])sbPut(g,up,I.Fire);if(!--B[i]){sbMake(g,i,Math.random()<fuel[3]?I.Ash:0);continue}}}
    /* a big enough lump of uranium goes critical */
@@ -1663,7 +1677,7 @@ function sbTick(g){if(g.tick%4===0)sbSky(g);sbHeat(g);const{W,H,T,V,Q,done}=g,Th
    if(hot&&Th[i]>=hot[0]){if(hot[1].startsWith("boom")){sbBoom(g,i,+hot[1].slice(4));continue}
      if(Math.random()<.15){sbMake(g,i,I[hot[1]]||0);if(t===I.Saltwater&&Math.random()<.2)sbMake(g,i,I.Salt);continue}}
    if(cold&&Th[i]<=cold[0]&&Math.random()<.08){sbMake(g,i,cold[1]);continue}
-   const rx=SBR[t*64+T[n]];if(rx&&Math.random()<rx[2]){if(typeof rx[0]==="string"){sbBoom(g,i,+rx[0].slice(4));continue}if(typeof rx[1]!=="string"){sbMake(g,n,rx[1]);sbMake(g,i,rx[0]);continue}}
+   const rx=SBR[t*128+T[n]];if(rx&&Math.random()<rx[2]){if(typeof rx[0]==="string"){sbBoom(g,i,+rx[0].slice(4));continue}if(typeof rx[1]!=="string"){sbMake(g,n,rx[1]);sbMake(g,i,rx[0]);continue}}
    if(t===I.Acid&&T[n]&&![I.Acid,I.Glass,I.Water,I.Metal,I.Copper,I.Zinc,I.Obsidian,I.Battery,I.Gold,I.Steel,I.Diamond].includes(T[n])&&Math.random()<.04){sbPut(g,n,0);if(Math.random()<.4)sbPut(g,i,0);continue}
    if(t===I.Uranium&&Th[i]<450)Th[i]+=3;
    if(t===I.Plant&&Math.random()<.004){const up=i-W+((Math.random()*3|0)-1);if(y>0&&T[up]===I.Water)sbMake(g,up,t)}
@@ -1676,7 +1690,7 @@ function sbTick(g){if(g.tick%4===0)sbSky(g);sbHeat(g);const{W,H,T,V,Q,done}=g,Th
    const liquid=m.k==="l",open=k=>{const o=SBM[T[k]];return !o||o.k==="g"||o.k==="l"&&o.d<m.d};
    if(g.J[i]){let up=1+(g.J[i]>>3),j=g.J[i]-1;const side=Math.random()<.15?(Math.random()<.5?-1:1):0;
      while(up--&&i-W>=0&&!T[i-W]){const nx=i%W+side,k=i-W+(nx>=0&&nx<W&&!T[i-W+side]?side:0);sbSwap(g,i,k);i=k}g.J[i]=T[i-W]?0:j;V[i]=0;continue}
-   if(V[i]>3&&T[i+W]===I.Rubber){g.J[i]=V[i]*.85;V[i]=0;continue}
+   if(V[i]>3&&(T[i+W]===I.Rubber||T[i+W]===I.Slime)){g.J[i]=V[i]*.85;V[i]=0;continue}
    /* nothing slows a fall through empty air */
    if(y<H-1&&open(i+W)){const soak=T[i+W]&&SBM[T[i+W]].k==="l";if(soak&&Math.random()<.5)continue;V[i]=soak?0:Math.min(V[i]+1,24);
     for(let s=soak?1:1+(V[i]>>3);s>0&&i+W<N&&open(i+W);s--){sbSwap(g,i,i+W);i+=W}continue}
@@ -1698,7 +1712,7 @@ function sbOpen(){if(SB)return;const el=document.createElement("div");el.id="san
  <div class="card" style="margin:0;padding:8px"><div id="sb-tabs" style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:8px"></div>
  <div style="display:flex;gap:8px"><div style="display:flex;flex-direction:column;justify-content:center;gap:8px"><button data-e="0" style="${b}">Build</button><button data-e="2" style="${b}">Edit</button><button data-e="1" style="${b}">Delete</button></div>
  <div id="sb-tools" style="flex:1;height:136px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));grid-auto-rows:60px;gap:8px;padding:3px 6px 6px 3px"></div></div>
- <label style="display:flex;gap:10px;align-items:center;margin:6px 0 0">Brush<input type="range" min="1" max="20" value="5" style="flex:1;margin:0;padding:0"></label></div>`;
+ <label style="display:flex;gap:10px;align-items:center;margin:6px 0 0">Brush<input type="range" min="1" max="20" value="5" style="flex:1;margin:0;padding:0"><b id="sb-size" style="width:2ch">5</b></label></div>`;
  document.body.appendChild(el);const cv=el.querySelector("canvas");cv.width=Math.max(60,(cv.clientWidth||360)/4|0);cv.height=Math.max(60,(cv.clientHeight||500)/4|0);
  const g=sbNew(cv.width,cv.height),cx=cv.getContext("2d"),img=cx.createImageData(g.W,g.H);
  for(const n of ls.get("sbfound2").split(","))if(sbId(n)>0)g.found.add(sbId(n));
@@ -1706,35 +1720,47 @@ function sbOpen(){if(SB)return;const el=document.createElement("div");el.id="san
  g.onFind=t=>{ls.set("sbfound2",[...g.found].map(t=>SBM[t].n).join());sbTools();const o=el.querySelector("#sb-toast");o.innerHTML=`✨ <span>New material</span>: <b>${SBM[t].n}</b>`;o.hidden=false;clearTimeout(s.tm);s.tm=setTimeout(()=>o.hidden=true,3000)};
  sbTools();
  el.onclick=e=>{const q=e.target.closest("button");if(!q)return;const d=q.dataset;if(d.m){s.tool=+d.m;s.erase=s.edit=false;el.querySelector("#sb-edit").hidden=true;sbTools()}if(d.tab){s.tab=d.tab;sbTools()}if(d.e){s.erase=d.e==="1";s.edit=d.e==="2";el.querySelector("#sb-edit").hidden=true;sbTools()}if(d.a==="back")sbClose();if(d.a==="clear"){g.T.fill(0);g.Q.fill(0);g.B.fill(0);g.J.fill(0);g.P.fill(0);g.A.fill(0);g.H_.fill(20)}if(d.a==="pause"){s.paused=!s.paused;q.textContent=s.paused?"Play":"Pause"}};
- el.querySelector("input").oninput=e=>s.brush=+e.target.value;
- const at=e=>{const r=cv.getBoundingClientRect();const old=s.pts.get(e.pointerId);s.pts.set(e.pointerId,[(e.clientX-r.left)/r.width*g.W|0,(e.clientY-r.top)/r.height*g.H|0,old?old[2]:e.button===2])};
- cv.onpointerdown=e=>{if(s.edit&&e.button!==2){const r=cv.getBoundingClientRect();sbEdit((e.clientX-r.left)/r.width*g.W|0,(e.clientY-r.top)/r.height*g.H|0);return}cv.setPointerCapture(e.pointerId);at(e)};cv.onpointermove=e=>{const r=cv.getBoundingClientRect();s.hover=[(e.clientX-r.left)/r.width*g.W|0,(e.clientY-r.top)/r.height*g.H|0];if(s.pts.has(e.pointerId))at(e)};cv.onpointerleave=e=>{if(e.pointerType==="mouse")s.hover=null};cv.onpointerup=cv.onpointercancel=e=>s.pts.delete(e.pointerId);el.oncontextmenu=e=>e.preventDefault();
- cv.onwheel=e=>{e.preventDefault();const r=el.querySelector("input");r.value=+r.value-Math.sign(e.deltaY);s.brush=+r.value};
+ el.querySelector("input").oninput=e=>{s.brush=+e.target.value;el.querySelector("#sb-size").textContent=s.brush};
+ const at=e=>{const r=cv.getBoundingClientRect();const old=s.pts.get(e.pointerId);s.pts.set(e.pointerId,[(e.clientX-r.left)/r.width*g.W|0,(e.clientY-r.top)/r.height*g.H|0,old?old[2]:e.button===2,old?.[3],old?.[4]])};
+ cv.onpointerdown=e=>{if(s.edit&&e.button!==2){const r=cv.getBoundingClientRect();sbEdit((e.clientX-r.left)/r.width*g.W|0,(e.clientY-r.top)/r.height*g.H|0);return}cv.setPointerCapture(e.pointerId);at(e)};cv.onpointermove=e=>{const r=cv.getBoundingClientRect();s.hover=[(e.clientX-r.left)/r.width*g.W|0,(e.clientY-r.top)/r.height*g.H|0];if(s.pts.has(e.pointerId))at(e)};cv.onpointerleave=e=>{if(e.pointerType==="mouse")s.hover=null};cv.onlostpointercapture=cv.onpointerup=cv.onpointercancel=e=>s.pts.delete(e.pointerId);el.oncontextmenu=e=>e.preventDefault();
+ el.addEventListener("wheel",e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
+ let turn=0;cv.onwheel=e=>{e.preventDefault();if(e.ctrlKey)return;turn+=e.deltaY*(e.deltaMode?30:1);if(Math.abs(turn)<80)return;const r=el.querySelector("input");r.value=+r.value-Math.sign(turn);turn=0;r.oninput({target:r})};
  s.raf=requestAnimationFrame(sbLoop)}
  function sbTools(){const s=SB;s.el.querySelector("#sb-count").textContent=`🧪 ${s.g.found.size}/${SBM.length-1}`;
  s.el.querySelector("#sb-tabs").innerHTML=[["p","Powders"],["l","Liquids"],["s","Solids"],["g","Gases"]].map(([k,n])=>`<button class="${k===s.tab?"":"ghost"}" data-tab="${k}" style="margin:0;width:auto;padding:5px 12px">${n}</button>`).join("");
- s.el.querySelector("#sb-tools").innerHTML=[...s.g.found].filter(t=>SBM[t].k===s.tab).map(t=>`<button class="${t===s.tool&&!s.erase?"":"ghost"}" data-m="${t}" style="margin:0;width:auto;min-width:0;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10px;line-height:1.1;overflow:hidden"><i style="width:24px;height:24px;border-radius:6px;border:2px solid var(--ink);background:rgb(${SBM[t].c})"></i><span>${SBM[t].n}</span></button>`).join("");
+ const list=s.el.querySelector("#sb-tools"),top=s.shown===s.tab?list.scrollTop:0;s.shown=s.tab;
+ s.el.querySelector("#sb-tools").innerHTML=[...s.g.found].filter(t=>SBM[t].k===s.tab).map(t=>`<button class="${t===s.tool&&!s.erase?"":"ghost"}" data-m="${t}" style="margin:0;width:auto;min-width:0;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10px;line-height:1.1;overflow:hidden"><i style="width:24px;height:24px;border-radius:6px;border:2px solid var(--ink);background:rgb(${SBM[t].c})"></i><span>${SBM[t].n}</span></button>`).join("");list.scrollTop=top;
  s.el.querySelectorAll("[data-e]").forEach(q=>q.className=q.dataset.e===(s.erase?"1":s.edit?"2":"0")?"":"ghost")}
 /* tap an object to tune everything connected to that spot */
 function sbEdit(x,y){const g=SB.g,{W,H,T}=g,o=SB.el.querySelector("#sb-edit"),start=y*W+x,t=T[start];o.hidden=!t;if(!t)return;
  const cells=[start],seen=new Set(cells);for(let n=0;n<cells.length;n++){const i=cells[n];for(const k of [i%W?i-1:-1,i%W<W-1?i+1:-1,i-W,i+W])if(k>=0&&k<W*H&&T[k]===t&&!seen.has(k)){seen.add(k);cells.push(k)}}
  const set=a=>v=>{for(const i of cells)if(T[i]===t)g[a][i]=v},rows=[];
+ if(t===I.Switch)rows.push(["Off","",0,1,g.P[start]?1:0,set("P")]);
  if(t===I.Battery)rows.push(["Voltage","V",1,100,g.P[start]||9,set("P")],["Amps","A",.1,20,g.A[start]||1,set("A")]);
  if(SBFORCE.has(t))rows.push(["Force","",2,30,g.P[start]||{[I.Dynamite]:12,[I.Nitro]:10,[I.Gunpowder]:5}[t]||4,set("P")]);
  o.innerHTML=`<b>${SBM[t].n}</b>`+(rows.length?rows.map(r=>`<label style="display:block;margin-top:8px"><span>${r[0]}</span>: <b>${r[4]}</b> ${r[1]}<input type="range" min="${r[2]}" max="${r[3]}" step="${r[2]<1?.1:1}" value="${r[4]}" style="width:100%;margin:0;padding:0"></label>`).join(""):`<p class="mute" style="margin:6px 0 0">Nothing to adjust</p>`);
  o.querySelectorAll("input").forEach((q,n)=>q.oninput=()=>{rows[n][5](+q.value);q.previousElementSibling.textContent=q.value})}
 function sbClose(){cancelAnimationFrame(SB.raf);clearTimeout(SB.tm);SB.el.remove();SB=null}
-function sbPour(){const{g,tool:t,brush:R,pts}=SB;for(const [x,y,right] of pts.values()){
-  if(right||SB.erase){sbErase(g,x,y,R);continue}
+function sbPour(){const{g,brush:R,pts}=SB;for(const p of pts.values()){const [x,y,,lx=x,ly=y]=p,n=Math.ceil(Math.hypot(x-lx,y-ly)/Math.max(1,R/2))||1;
+  for(let i=1;i<=n;i++)sbDab(Math.round(lx+(x-lx)*i/n),Math.round(ly+(y-ly)*i/n),p[2]);p[3]=x;p[4]=y}}
+function sbDab(x,y,right){const{g,tool:t,brush:R}=SB;{
+  if(right||SB.erase){sbErase(g,x,y,R);return}
   /* solids paint a filled shape the size of the brush; loose stuff sprinkles */
   const fill=SBM[t].k==="s"?1:.18;for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){const X=x+i,Y=y+j,k=Y*g.W+X;if(i*i+j*j<=R*R&&X>=0&&X<g.W&&Y>=0&&Y<g.H&&!g.T[k]&&Math.random()<fill)sbPut(g,k,t)}}}
-function sbDraw(){const{g,px,img,cx}=SB,{W,T,C,Q}=g,glow=[];
- for(let i=0;i<T.length;i++){const t=T[i];if(!t){px[i]=0;continue}let c=SBM[t].c,k=C[i]-12,a=255;const x=i%W,y=i/W|0;
+function sbDraw(){const{g,px,img,cx}=SB,{W,T,C,Q}=g,glow=new Map(),lamp=(x,y,col,a)=>{const k=(y/5|0)*999+(x/5|0),o=glow.get(k);if(!o||o[3]<a)glow.set(k,[x,y,col,a])};
+ for(let i=0;i<T.length;i++){const t=T[i];if(!t){px[i]=0;continue}let c=SBM[t].c,k=C[i]-12,a=255;const x=i%W,y=i/W|0,heat=g.H_[i];
   if(g.B[i]){c=[255,90+Math.random()*90,20];k=0}else if(t===I.Lava||t===I.Fire)k=Math.random()*60-25;else if(SBM[t].k==="l")k>>=2;else if(t===I.Brick){k>>=2;if(y%4===0||(x+(y>>2&1)*4)%8===0)c=[205,190,175]}else if(t===I.Metal||t===I.Glass)k>>=2;
-  if(t===I.Steam)a=225;else if(t===I.Glass)a=130;else if(t===I.Smoke||t===I.Hydrogen)a=150;
-  if(t===I.Tungsten&&g.H_[i]>300){c=[255,140,50];k=0}if(Q[i]===2){c=[255,252,215];k=0;if((x+y*2)%5===0)glow.push(x,y)}else if(Q[i]&&t===I.Neon){c=[255,120,240];k=40;if((x+y)%7===0)glow.push(x,y)}else if(Q[i]&&SBWIRE.has(t)&&(x+y-g.tick/3&7)<2){c=[255,240,90];k=0}if(t===I.Battery){c=g.V[i]===1?[230,70,60]:[50,60,80];k=0}
+  if(t===I.Steam)a=225;else if(t===I.Glass||t===I.Aerogel)a=130;else if(t===I.Smoke||t===I.Hydrogen)a=150;
+  if(t===I.Battery){c=g.V[i]===1?[230,70,60]:[50,60,80];k=0}
+  if(t===I.Switch&&g.P[i])c=[120,60,60];
+  /* incandescence: dull red, then orange, then white */
+  if(heat>500&&a===255&&t!==I.Fire){const f=Math.min(1,(heat-500)/900);c=[c[0]+(255-c[0])*Math.min(1,f*2),c[1]+(90+160*f-c[1])*f,c[2]+(40+170*f*f-c[2])*f];lamp(x,y,0,.08+f*.3)}
+  if(t===I.Lava||t===I.Fire||g.B[i])lamp(x,y,0,.14);else if(t===I.Glowstone)lamp(x,y,1,.4);
+  if(Q[i]){if(t===I.Tungsten){c=[255,252,215];k=0;lamp(x,y,1,Math.min(.9,(Q[i]===2?.6:.35)*Math.sqrt((g.E[i]||9)/9)))}else if(t===I.LED){c=[190,255,210];k=0;lamp(x,y,2,.55)}else if(t===I.Neon){c=[255,120,240];k=40;lamp(x,y,3,.3)}else if(SBWIRE.has(t)&&(x+y-g.tick/3&7)<2){c=[255,240,90];k=0}}
   const r=c[0]+k,gr=c[1]+k,b=c[2]+k;px[i]=(a<<24)|((b<0?0:b>255?255:b)<<16)|((gr<0?0:gr>255?255:gr)<<8)|(r<0?0:r>255?255:r)}
- cx.putImageData(img,0,0);cx.globalCompositeOperation="lighter";for(let n=0,st=2*Math.max(1,glow.length/160|0);n<glow.length;n+=st){const x=glow[n],y=glow[n+1],l=cx.createRadialGradient(x,y,1,x,y,28);l.addColorStop(0,`rgba(255,225,140,${Math.min(.7,.08+.22*Math.sqrt(g.E[x+y*W]/9))})`);l.addColorStop(1,"rgba(255,225,140,0)");cx.fillStyle=l;cx.fillRect(x-28,y-28,56,56)}cx.globalCompositeOperation="source-over"}
+ cx.putImageData(img,0,0);
+ SB.halo||=["255,140,50","255,235,160","80,255,150","255,90,230"].map(rgb=>{const v=document.createElement("canvas");v.width=v.height=64;const x=v.getContext("2d"),l=x.createRadialGradient(32,32,1,32,32,32);l.addColorStop(0,`rgba(${rgb},.9)`);l.addColorStop(1,`rgba(${rgb},0)`);x.fillStyle=l;x.fillRect(0,0,64,64);return v});
+ cx.globalCompositeOperation="lighter";for(const [x,y,col,a] of glow.values()){const r=col?30:14;cx.globalAlpha=a;cx.drawImage(SB.halo[col],x-r,y-r,r*2,r*2)}cx.globalAlpha=1;cx.globalCompositeOperation="source-over"}
 function sbReadout(){const s=SB,g=s.g,o=s.el.querySelector("#sb-temp"),p=s.hover;o.hidden=!p||p[0]<0||p[1]<0||p[0]>=g.W||p[1]>=g.H;if(o.hidden)return;
  const i=p[1]*g.W+p[0],t=g.T[i],v=[t?SBM[t].n:"Air",Math.round(g.H_[i])+" °C",g.Q[i]?"⚡ "+Math.round(g.E[i])+" W":""];[...o.children].forEach((c,n)=>{if(c.dataset.v!==v[n]){c.dataset.v=v[n];c.textContent=v[n]}})}
 function sbLoop(now){const s=SB;if(!s)return;s.raf=requestAnimationFrame(sbLoop);
@@ -2015,6 +2041,27 @@ Voltage|Voltaje|Napięcie|Spannung
 Amps|Amperios|Ampery|Ampere
 Force|Fuerza|Siła|Kraft
 Nothing to adjust|Nada que ajustar|Nie ma czego zmieniać|Nichts einzustellen
+Iron sand|Arena de hierro|Piasek żelazny|Eisensand
+Magnet|Imán|Magnes|Magnet
+Stardust|Polvo estelar|Gwiezdny pył|Sternenstaub
+Void|Vacío|Pustka|Leere
+Cloner|Clonador|Klonownik|Kloner
+Heater|Calentador|Grzałka|Heizer
+Cooler|Enfriador|Chłodnica|Kühler
+Sponge|Esponja|Gąbka|Schwamm
+Fan|Ventilador|Wentylator|Ventilator
+Fuse|Mecha|Lont|Zündschnur
+C4|C4|C4|C4
+Firework|Fuegos artificiales|Fajerwerk|Feuerwerk
+Glowstone|Piedra luminosa|Świecący kamień|Leuchtstein
+Switch|Interruptor|Przełącznik|Schalter
+LED|LED|LED|LED
+Slime|Limo|Szlam|Schleim
+Aerogel|Aerogel|Aerożel|Aerogel
+Seed|Semilla|Nasiono|Samen
+Antimatter|Antimateria|Antymateria|Antimaterie
+Moss|Musgo|Mech|Moos
+Off|Apagado|Wyłączony|Aus
 Sand|Arena|Piasek|Sand
 Dirt|Tierra|Ziemia|Erde
 Water|Agua|Woda|Wasser
