@@ -557,13 +557,28 @@ const baseStats=()=>({hp:100,r:14,spd:150,ammo:3,dmg:25,bs:430,br:4,bn:0,pois:0,
 const EXR=110,EXD=45;
 let G=null;const isH=()=>S.room&&S.room.host===S.uid;
 function shotGame(){const r=S.room,h=isHost(),gm=r.gm||"duel",m=r.mode||"1v1",need=(SMODES[m]||SMODES["1v1"]).n,n=S.players.length,ok=gm==="br"?n>=1:(gm==="mayhem"||m==="ffa")?(n>=2&&n<=10):n===need,cp=r.cpick||1;let b;
- if(r.phase==="lobby")b=h?`<div class="card"><p>Top-down arena shooter. WASD to move, mouse to aim and shoot, R reloads, Space dashes. Pick upgrades between rounds.</p><label class="chk" style="gap:10px">Game mode <select style="width:auto;margin:0" onchange="shotOpt('gm',this.value)"><option value="duel" ${gm==="duel"?"selected":""}>Duels (first to 5)</option><option value="mayhem" ${gm==="mayhem"?"selected":""}>Infinite Mayhem</option><option value="br" ${gm==="br"?"selected":""}>Battle Royale</option></select></label>
+ if(r.phase==="lobby")b=h?`<div class="card"><p>Top-down arena shooter. WASD to move, mouse to aim and shoot, R reloads, Space dashes. Pick upgrades between rounds.</p><label class="chk" style="gap:10px"><input type="checkbox" ${r.aura?"checked":""} onchange="shotOpt('aura',this.checked)"> Aura edits when someone wins (phonk, flashing lightning, shake)</label><label class="chk" style="gap:10px">Game mode <select style="width:auto;margin:0" onchange="shotOpt('gm',this.value)"><option value="duel" ${gm==="duel"?"selected":""}>Duels (first to 5)</option><option value="mayhem" ${gm==="mayhem"?"selected":""}>Infinite Mayhem</option><option value="br" ${gm==="br"?"selected":""}>Battle Royale</option></select></label>
  ${gm==="br"?`<p class="mute">Battle Royale: a 2,000 × 2,000 arena (4× the normal map area), chests, a closing storm, breakable cover and buildable walls. Last player standing wins.</p><label class="chk" style="gap:10px;margin-top:8px">Bots <select style="width:auto;margin:0" onchange="shotOpt('bots',+this.value)">${[0,2,4,6,8,10,12].map(k=>`<option value="${k}" ${k===(r.bots===undefined?6:r.bots)?"selected":""}>${k}</option>`).join("")}</select></label>`:gm==="duel"?`<label class="chk" style="gap:10px;margin-top:8px">Teams <select style="width:auto;margin:0" onchange="shotOpt('mode',this.value)">${Object.keys(SMODES).map(k=>`<option value="${k}" ${k===m?"selected":""}>${k==="ffa"?"Free for all (2–10)":k}</option>`).join("")}</select></label>`:`<p class="mute">Free-for-all with 2–10 players. When you die you pick an upgrade and respawn. Kills score points, and the host ends the match.</p>`}
  ${gm!=="br"?`<label class="chk" style="gap:10px;margin-top:8px">Map <select style="width:auto;margin:0" onchange="shotOpt('smap',this.value)"><option value="r" ${(r.smap||"r")==="r"?"selected":""}>Random</option>${SMAPS.map((x,i)=>`<option value="${i}" ${String(r.smap)===String(i)?"selected":""}>${x.n}</option>`).join("")}</select></label>`:`<p class="mute">Map: Wildlands — a dedicated 2,000 × 2,000 Battle Royale world.</p>`}
  <label class="chk" style="gap:10px;margin-top:8px">Cards per pick <select style="width:auto;margin:0" onchange="shotOpt('cpick',+this.value)">${[1,2,3].map(k=>`<option ${k===cp?"selected":""}>${k}</option>`).join("")}</select></label>
  <button style="width:100%;margin-top:10px" ${ok?"":"disabled"} onclick="startShot()">Start match</button><p class="mute">${ok?"Ready!":gm==="br"?`Battle Royale is ready with ${n} player${n===1?"":"s"} and ${r.bots===undefined?6:r.bots} bots.`:gm==="mayhem"?`Infinite Mayhem needs 2–10 players (${n} here).`:m==="ffa"?`Free for all needs 2–10 players (${n} here).`:`${m} needs exactly ${need} players (${n} here).`}</p></div>`:`<p class="sub" style="text-align:center">Waiting for the host to start… (${gm==="br"?"Battle Royale":gm==="mayhem"?"Infinite Mayhem":"Duels "+(m==="ffa"?"free for all":m)}, ${cp} card${cp>1?"s":""} per pick)</p>`;
  else b=`<div class="card" style="text-align:center"><div class="big">🔫</div><p>Match in progress…</p></div>`;
  return frame("Mongrel Shot",{...r,phase:"lobby"},b,"")}
+/* the phonk is synthesised here: 808 kick, cowbell riff and a dirty bass */
+let auraAC=null;
+function auraSong(sec){try{auraAC=auraAC||new(window.AudioContext||window.webkitAudioContext)();const c=auraAC;c.resume();const out=c.createGain();out.gain.value=.22;out.connect(c.destination);
+ const note=(at,f,len,type,vol,to)=>{const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,at);if(to)o.frequency.exponentialRampToValueAtTime(to,at+len);g.gain.setValueAtTime(vol,at);g.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(g);g.connect(out);o.start(at);o.stop(at+len)};
+ const beat=60/130,riff=[587,587,698,587,880,784,698,523];for(let i=0;i*beat/2<sec;i++){const at=c.currentTime+i*beat/2,f=riff[i%8];note(at,f,.16,"square",.35);note(at,f*1.48,.12,"square",.2);
+   if(i%2===0){note(at,150,.3,"sine",1.6,40);note(at,f/8,beat*.9,"sawtooth",.55)}}}catch(e){}}
+function auraEdit(who){if(!S.room.aura||document.getElementById("aura"))return;const sec=3.5,d=document.createElement("div");d.id="aura";d.style.cssText="position:fixed;inset:0;z-index:50;pointer-events:none;overflow:hidden";
+ d.innerHTML=`<canvas style="position:absolute;inset:0;width:100%;height:100%"></canvas><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font:italic 900 clamp(30px,9vw,90px) Impact,'Arial Black',sans-serif;color:#fff;text-shadow:0 0 18px #b14cff,4px 4px 0 #000"><div>${esc(who)}</div><div style="color:#ffd43b">+1000 AURA</div></div>`;
+ document.body.appendChild(d);const cv=d.querySelector("canvas"),x=cv.getContext("2d"),txt=d.lastElementChild,game=$("#shot"),t0=performance.now();cv.width=innerWidth;cv.height=innerHeight;auraSong(sec);
+ let last=-1,bolts=[];const frame=now=>{const t=(now-t0)/1000;if(t>sec||!d.isConnected){d.remove();if(game)game.style.transform="";return}
+  const n=t/(60/130)|0,hit=Math.exp(-(t%(60/130))*9);
+  if(n!==last){last=n;bolts=[0,1,2].map(()=>{let px=Math.random()*cv.width,py=0;const pts=[[px,py]];while(py<cv.height){px+=(Math.random()-.5)*110;py+=30+Math.random()*50;pts.push([px,py])}return pts})}
+  x.clearRect(0,0,cv.width,cv.height);x.fillStyle=`rgba(20,0,40,${.55-hit*.2})`;x.fillRect(0,0,cv.width,cv.height);
+  x.strokeStyle=`rgba(220,200,255,${hit})`;x.lineWidth=4;x.shadowColor="#a855f7";x.shadowBlur=24;for(const b of bolts){x.beginPath();b.forEach(([a,c],i)=>x[i?"lineTo":"moveTo"](a,c));x.stroke()}
+  const sx=(Math.random()-.5)*26*hit,sy=-34*hit;txt.style.transform=`translate(${sx}px,${sy}px) scale(${1+hit*.25}) rotate(${(n%2?1:-1)*hit*4}deg)`;if(game)game.style.transform=`translate(${sx}px,${sy*.6}px) scale(${1+hit*.04})`;requestAnimationFrame(frame)};requestAnimationFrame(frame)}
 function shotOpt(k,v){guard(()=>S.db.doc("rooms/"+S.code).update({[k]:v}))}
 function startShot(){guard(async()=>{const r=S.room,ps=S.players,gm=r.gm||"duel",m0=r.mode||"1v1",ffa=gm==="mayhem"||m0==="ffa",m=gm==="mayhem"?"mayhem":m0,md=ffa?{n:ps.length,teams:ps.length}:SMODES[m];
  if(gm==="br"?ps.length<1:(ffa?(ps.length<2||ps.length>10):ps.length!==md.n)){S.err=ffa?"Free for all needs 2–10 players.":`${m} needs exactly ${md.n} players.`;return}
@@ -645,6 +660,7 @@ function handle(f,m){if(!G)return;const P=G.P,me=P[S.uid];
  case"s":{const p=P[f];if(p){p.tx=m.x;p.ty=m.y;p.a=m.a;p.hp=m.hp;p.ammo=m.am;p.wood=m.wood||p.wood;(p.buf=p.buf||[]).push({t:performance.now(),x:m.x,y:m.y});if(p.buf.length>14)p.buf.shift()}break}
  case"b":G.B.push({...m.b,life:2.5});if(P[m.b.o])P[m.b.o].rv=performance.now()+700;shotSfx("fire");break;
  case"r":if(P[f])P[f].rx={e:m.e,t:performance.now()};break;
+ case"sh":{if(m.to===S.uid&&me.alive&&G.phase==="play"&&performance.now()>(me.inv||0)&&!(me.dashT>0&&me.st.ghost)){G.B=G.B.filter(q=>q.id!==m.b.id);hurt(me,m.b)}break}
  case"bx":explodeBarrel(m.id,m.by);break;
  case"x":{const bullet=G.B.find(b=>b.id===m.id);if(bullet)brEndBullet(bullet);G.B=G.B.filter(b=>b.id!==m.id);break}
  case"hit":if(m.by===S.uid&&me.st.vamp)me.hp=Math.min(me.st.hp,me.hp+m.dmg*me.st.vamp);break;
@@ -656,8 +672,8 @@ function handle(f,m){if(!G)return;const P=G.P,me=P[S.uid];
  case"pd":G.picked[m.id]=1;if(isH())checkPicks();break;
  case"pk":if(G.br){G.phase="play";if(isH())G.tm(()=>emit({t:"rs",n:1,m:0,seed:Math.floor(Math.random()*1e9)}),100);break}G.phase="pick";G.pickIds=m.ids;G.picked={};G.rsSent=0;if(m.ids.includes(S.uid))beginPick();break;
  case"rs":shotRound(m);break;
- case"re":G.phase="end";G.scores=m.sc;G.banner=m.w>=0?names(m.w)+" the round!":"Draw — nobody scores";topBar();break;
- case"mo":G.phase="over";G.scores=m.sc;G.banner=m.w>=0?names(m.w)+" the match!":"Nobody scored — it’s a draw!";topBar();chord([523,659,784,1047]);break}
+ case"re":G.phase="end";G.scores=m.sc;G.banner=m.w>=0?names(m.w)+" the round!":"Draw — nobody scores";topBar();if(m.w>=0)auraEdit(names(m.w));break;
+ case"mo":G.phase="over";G.scores=m.sc;G.banner=m.w>=0?names(m.w)+" the match!":"Nobody scored — it’s a draw!";topBar();if(m.w>=0)auraEdit(names(m.w));chord([523,659,784,1047]);break}
  if(["k","u","pk","pd","rp","rs","re","mo"].includes(m.t))uiRefresh();if(["lootTake","harvest","build"].includes(m.t))topBar()}
 function checkEnd(){if(G.phase!=="play"||G.gm==="mayhem")return;if(G.br){const al=G.ids.filter(i=>G.P[i].alive);if(al.length<=1&&isH()){const w=al.length?G.P[al[0]].team:-1;emit({t:"mo",w,sc:G.scores});matchOver(w)}return;}const al=[...new Set(Object.values(G.P).filter(p=>p.alive).map(p=>p.team))];if(al.length>1)return;const w=al.length?al[0]:-1,sc=[...G.scores];if(w>=0)sc[w]++;emit({t:"re",w,sc});const fin=sc.findIndex(x=>x>=5);
  if(fin>=0)G.tm(()=>{emit({t:"mo",w:fin,sc});matchOver(fin)},2500);else G.tm(()=>emit({t:"pk",ids:w<0?G.ids:G.ids.filter(i=>G.P[i].team!==w)}),2500)}
@@ -909,7 +925,9 @@ function step(t,dt){const me=G.P[S.uid],K=G.keys,st=me.st,W=G.W;if(G.phase==="co
   if(b.x<b.r||b.x>W-b.r||b.y<b.r||b.y>W-b.r){if(b.bn>0){if(b.x<b.r||b.x>W-b.r)b.vx*=-1;else b.vy*=-1;b.x=Math.max(b.r,Math.min(W-b.r,b.x));b.y=Math.max(b.r,Math.min(W-b.r,b.y));b.bn--;b.rb=1}else{brEndBullet(b);return false}}
   if(brOwnsProjectile(b))for(const br of G.barrels){if(br.alive&&Math.hypot(b.x-br.x,b.y-br.y)<14+b.r){brEndBullet(b);emit({t:"bx",id:br.id,by:b.o});send({t:"x",id:b.id});return false}}
   if(G.br&&isH()){let hitBot=null;for(const id of G.ids){const q=G.P[id];if(q.bot&&q.alive&&b.o!==id&&Math.hypot(b.x-q.x,b.y-q.y)<q.st.r+b.r){hitBot=q;break}}if(hitBot){hitBot.hp-=b.dmg*.48;send({t:"x",id:b.id});if(hitBot.hp<=0)emit({t:"k",id:hitBot.id,by:b.o});return false}}
-  const o=G.P[b.o];if(live&&me.alive&&o&&(G.br?(b.o!==S.uid||b.rb):(b.o!==S.uid?o.team!==me.team:b.rb))&&t>(me.inv||0)&&!(me.dashT>0&&st.ghost)&&!(b.hits&&b.hits[S.uid])&&Math.hypot(b.x-me.x,b.y-me.y)<st.r+b.r){hurt(me,b);if(b.pi){(b.hits=b.hits||{})[S.uid]=1;return true}return false}
+  if(live&&b.o===S.uid){const foe=G.ids.map(i=>G.P[i]).find(q=>q.id!==S.uid&&q.alive&&!q.gone&&(G.br||q.team!==me.team)&&!(b.hits&&b.hits[q.id])&&Math.hypot(b.x-q.x,b.y-q.y)<q.st.r+b.r);
+   if(foe){if(!foe.bot)send({t:"sh",to:foe.id,b});else if(!isH())return true;if(!foe.bot||!G.br){if(b.pi){(b.hits=b.hits||{})[foe.id]=1;return true}brEndBullet(b);return false}}}
+  const o=G.P[b.o];if(live&&(b.o===S.uid||o&&o.bot)&&me.alive&&o&&(G.br?(b.o!==S.uid||b.rb):(b.o!==S.uid?o.team!==me.team:b.rb))&&t>(me.inv||0)&&!(me.dashT>0&&st.ghost)&&!(b.hits&&b.hits[S.uid])&&Math.hypot(b.x-me.x,b.y-me.y)<st.r+b.r){hurt(me,b);if(b.pi){(b.hits=b.hits||{})[S.uid]=1;return true}return false}
   return true});
  G.pendingSplits.splice(0).forEach(q=>emit({t:"split",...q}));
  G.fx=G.fx.filter(f=>t-f.t<450)}
@@ -2062,6 +2080,7 @@ Seed|Semilla|Nasiono|Samen
 Antimatter|Antimateria|Antymateria|Antimaterie
 Moss|Musgo|Mech|Moos
 Off|Apagado|Wyłączony|Aus
+Aura edits when someone wins (phonk, flashing lightning, shake)|Ediciones de aura al ganar (phonk, relámpagos, temblor)|Edity aury po wygranej (phonk, błyskawice, trzęsienie)|Aura-Edits beim Sieg (Phonk, Blitze, Wackeln)
 Sand|Arena|Piasek|Sand
 Dirt|Tierra|Ziemia|Erde
 Water|Agua|Woda|Wasser
